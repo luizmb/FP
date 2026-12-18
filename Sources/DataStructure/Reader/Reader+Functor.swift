@@ -24,18 +24,18 @@ public extension Reader {
     /// contramap :: (globalEnv -> env) -> Reader env a -> Reader globalEnv a
     /// - Parameter fn: Extracts the local `Environment` from a larger `GlobalEnvironment`.
     /// - Returns: A `Reader` that runs against `GlobalEnvironment` instead of `Environment`.
-    func contramapEnvironment<GlobalEnvironment>(
+    func contramap<GlobalEnvironment>(
         _ fn: @escaping @Sendable (GlobalEnvironment) -> Environment
     ) -> Reader<GlobalEnvironment, Output> {
         .init { @Sendable env in self.runReader(fn(env)) }
     }
 
-    /// Curried, point-free form of ``contramapEnvironment(_:)``.
+    /// Curried, point-free form of ``contramap(_:)``.
     /// contramap :: (globalEnv -> env) -> Reader env a -> Reader globalEnv a
-    static func contramapEnvironment<GlobalEnvironment>(
+    static func contramap<GlobalEnvironment>(
         _ fn: @escaping @Sendable (GlobalEnvironment) -> Environment
     ) -> (Reader<Environment, Output>) -> Reader<GlobalEnvironment, Output> {
-        { $0.contramapEnvironment(fn) }
+        { $0.contramap(fn) }
     }
 
     /// Transforms the output value — same as ``map(_:)``, named after the classic Haskell Reader API.
@@ -50,14 +50,14 @@ public extension Reader {
     /// the `Profunctor.dimap` operation.
     /// dimap :: (globalEnv -> env) -> (a -> b) -> Reader env a -> Reader globalEnv b
     /// - Parameters:
-    ///   - contramapEnvironment: Extracts the local `Environment` from a larger `GlobalEnvironment`.
+    ///   - contramap: Extracts the local `Environment` from a larger `GlobalEnvironment`.
     ///   - mapReader: Transforms the output value.
     /// - Returns: A `Reader` from `GlobalEnvironment` to the transformed output type.
     func dimap<GlobalEnvironment, O1>(
-        _ contramapEnvironment: @escaping @Sendable (GlobalEnvironment) -> Environment,
+        _ contramap: @escaping @Sendable (GlobalEnvironment) -> Environment,
         _ mapReader: @escaping @Sendable (Output) -> O1
     ) -> Reader<GlobalEnvironment, O1> {
-        .init { @Sendable env in mapReader(self.runReader(contramapEnvironment(env))) }
+        .init { @Sendable env in mapReader(self.runReader(contramap(env))) }
     }
 
     /// Curried, point-free form of ``dimap(_:_:)``.

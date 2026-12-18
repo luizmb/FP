@@ -44,6 +44,52 @@ public struct ReaderTAsyncStream<Env, A>: MonadT {
 @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
 extension ReaderTAsyncStream: Sendable {}
 
+// MARK: - Reader
+
+@available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
+public extension ReaderTAsyncStream {
+    /// Wraps a function of the environment.
+    /// - Parameter fn: Computes the inner layer from the environment.
+    init(_ fn: @escaping @Sendable (Env) -> I) {
+        self.init(Reader(fn))
+    }
+
+    /// Runs the stack against an environment.
+    /// runReaderT :: ReaderT r m a -> r -> m a
+    /// - Parameter env: The environment.
+    /// - Returns: The inner layer.
+    func run(_ env: Env) -> I {
+        rawValue.runReader(env)
+    }
+
+    /// Runs the stack against an environment, same as ``run(_:)``.
+    /// - Parameter env: The environment.
+    /// - Returns: The inner layer.
+    func callAsFunction(_ env: Env) -> I {
+        run(env)
+    }
+
+    /// Adapts the stack to a larger environment by extracting this one from it first.
+    /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+    /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+    /// - Returns: The stack running against `GlobalEnv`.
+    func contramap<GlobalEnv>(
+        _ fn: @escaping @Sendable (GlobalEnv) -> Env
+    ) -> ReaderTAsyncStream<GlobalEnv, A> {
+        ReaderTAsyncStream<GlobalEnv, A>(rawValue.contramap(fn))
+    }
+
+    /// Curried, point-free form of ``contramap(_:)``.
+    /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+    /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+    /// - Returns: A function adapting a stack to `GlobalEnv`.
+    static func contramap<GlobalEnv>(
+        _ fn: @escaping @Sendable (GlobalEnv) -> Env
+    ) -> @Sendable (ReaderTAsyncStream<Env, A>) -> ReaderTAsyncStream<GlobalEnv, A> {
+        { $0.contramap(fn) }
+    }
+}
+
 // MARK: - Functor
 
 @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)

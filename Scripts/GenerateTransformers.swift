@@ -561,6 +561,7 @@ func structFile(_ stack: Stack) -> String {
         break
     }
 
+    if stack.outer == .reader { parts.append(readerExtension(stack)) }
     parts.append(functorExtension(stack))
     if stack.kind != .functor { parts.append(applicativeExtension(stack)) }
     if stack.kind == .monad { parts.append(monadExtension(stack)) }
@@ -568,6 +569,56 @@ func structFile(_ stack: Stack) -> String {
 
     let imports = stack.isCore ? [] : ["CoreFP"]
     return wrapCombine(stack, imports: imports, body: parts.joined(separator: "\n\n"))
+}
+
+func readerExtension(_ stack: Stack) -> String {
+    let global = stack.applied("A").replacingOccurrences(of: "<Env,", with: "<GlobalEnv,")
+    return """
+    // MARK: - Reader
+
+    \(availabilityPrefix(stack))public extension \(stack.name) {
+        /// Wraps a function of the environment.
+        /// - Parameter fn: Computes the inner layer from the environment.
+        init(_ fn: @escaping @Sendable (Env) -> I) {
+            self.init(Reader(fn))
+        }
+
+        /// Runs the stack against an environment.
+        /// runReaderT :: ReaderT r m a -> r -> m a
+        /// - Parameter env: The environment.
+        /// - Returns: The inner layer.
+        func run(_ env: Env) -> I {
+            rawValue.runReader(env)
+        }
+
+        /// Runs the stack against an environment, same as ``run(_:)``.
+        /// - Parameter env: The environment.
+        /// - Returns: The inner layer.
+        func callAsFunction(_ env: Env) -> I {
+            run(env)
+        }
+
+        /// Adapts the stack to a larger environment by extracting this one from it first.
+        /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+        /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+        /// - Returns: The stack running against `GlobalEnv`.
+        func contramap<GlobalEnv>(
+            _ fn: @escaping @Sendable (GlobalEnv) -> Env
+        ) -> \(global) {
+            \(global)(rawValue.contramap(fn))
+        }
+
+        /// Curried, point-free form of ``contramap(_:)``.
+        /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+        /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+        /// - Returns: A function adapting a stack to `GlobalEnv`.
+        static func contramap<GlobalEnv>(
+            _ fn: @escaping @Sendable (GlobalEnv) -> Env
+        ) -> @Sendable (\(stack.applied("A"))) -> \(global) {
+            { $0.contramap(fn) }
+        }
+    }
+    """
 }
 
 func functorExtension(_ stack: Stack) -> String {

@@ -7,7 +7,7 @@
 - When to use it, and when not
 - Building and running
 - Composing
-- Smaller environments: local, contramapEnvironment
+- Smaller environments: local, contramap
 - Testing
 - Reader with another effect (stacks)
 
@@ -74,7 +74,7 @@ let shout: @Sendable (String) -> Reader<Dependencies, String> = { name in .pure(
 let shoutedName = userName >=> shout
 ```
 
-## Smaller environments: local, contramapEnvironment
+## Smaller environments: local, contramap
 
 Write each piece against the smallest environment it needs, then adapt it to the bigger one at composition time:
 
@@ -85,7 +85,7 @@ struct AppEnvironment: Sendable { let dependencies: Dependencies; let clock: Clo
 let timestamp: Reader<Clock, Double> = Reader { $0.now() }
 
 // Reader<Clock, _> used where an AppEnvironment is available
-let appTimestamp: Reader<AppEnvironment, Double> = timestamp.contramapEnvironment(get(\.clock))
+let appTimestamp: Reader<AppEnvironment, Double> = timestamp.contramap(get(\.clock))
 
 // local: run with a modified environment of the same type
 let quietLoad: Reader<Dependencies, User?> = loadUser("1").local { deps in
@@ -93,7 +93,7 @@ let quietLoad: Reader<Dependencies, User?> = loadUser("1").local { deps in
 }
 ```
 
-`contramapEnvironment` keeps every component honest about what it needs, which is the real benefit of `Reader` over a big shared container. `dimap` does both sides at once.
+`contramap` keeps every component honest about what it needs, which is the real benefit of `Reader` over a big shared container. `dimap` does both sides at once.
 
 ## Testing
 

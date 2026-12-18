@@ -2154,7 +2154,7 @@ welcome.runReader(Settings(language: "en"))   // "Hello, welcome!"
 
 `map` and `flatMap` work as before, and every step sees the same environment without you passing it around by hand.
 
-**Needing less than the whole environment (`contramapEnvironment`)**
+**Needing less than the whole environment (`contramap`)**
 
 A piece of code that only needs one dependency shouldn't have to know about all of them. Write it against the small part, then adapt it to the full environment with a key path:
 
@@ -2169,11 +2169,11 @@ struct Dependencies: Sendable {
 // A reader scoped to just the URLRequester sub-dependency
 let fetchItems: Reader<URLRequester, [Item]> = Reader { $0.get("/items") }
 
-// contramapEnvironment zooms out: adapt it to accept the full Dependencies root
-let fetchItemsFromRoot: Reader<Dependencies, [Item]> = fetchItems.contramapEnvironment(\.urlRequester)
+// contramap zooms out: adapt it to accept the full Dependencies root
+let fetchItemsFromRoot: Reader<Dependencies, [Item]> = fetchItems.contramap(\.urlRequester)
 ```
 
-`map` changes what comes out; `contramapEnvironment` changes what goes in (the name comes from *contravariance*, mapping in the opposite direction). `dimap` does both in one call:
+`map` changes what comes out; `contramap` changes what goes in (the name comes from *contravariance*, mapping in the opposite direction). `dimap` does both in one call:
 
 ```swift
 // A reader scoped to just the URLRequester

@@ -46,6 +46,52 @@
     @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
     extension ReaderTPublisher: Sendable {}
 
+    // MARK: - Reader
+
+    @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+    public extension ReaderTPublisher {
+        /// Wraps a function of the environment.
+        /// - Parameter fn: Computes the inner layer from the environment.
+        init(_ fn: @escaping @Sendable (Env) -> I) {
+            self.init(Reader(fn))
+        }
+
+        /// Runs the stack against an environment.
+        /// runReaderT :: ReaderT r m a -> r -> m a
+        /// - Parameter env: The environment.
+        /// - Returns: The inner layer.
+        func run(_ env: Env) -> I {
+            rawValue.runReader(env)
+        }
+
+        /// Runs the stack against an environment, same as ``run(_:)``.
+        /// - Parameter env: The environment.
+        /// - Returns: The inner layer.
+        func callAsFunction(_ env: Env) -> I {
+            run(env)
+        }
+
+        /// Adapts the stack to a larger environment by extracting this one from it first.
+        /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+        /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+        /// - Returns: The stack running against `GlobalEnv`.
+        func contramap<GlobalEnv>(
+            _ fn: @escaping @Sendable (GlobalEnv) -> Env
+        ) -> ReaderTPublisher<GlobalEnv, E, A> {
+            ReaderTPublisher<GlobalEnv, E, A>(rawValue.contramap(fn))
+        }
+
+        /// Curried, point-free form of ``contramap(_:)``.
+        /// withReaderT :: (r' -> r) -> ReaderT r m a -> ReaderT r' m a
+        /// - Parameter fn: Extracts `Env` from a `GlobalEnv`.
+        /// - Returns: A function adapting a stack to `GlobalEnv`.
+        static func contramap<GlobalEnv>(
+            _ fn: @escaping @Sendable (GlobalEnv) -> Env
+        ) -> @Sendable (ReaderTPublisher<Env, E, A>) -> ReaderTPublisher<GlobalEnv, E, A> {
+            { $0.contramap(fn) }
+        }
+    }
+
     // MARK: - Functor
 
     @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
