@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sconcat(_:_:)` still takes an array. A conformer that overrides `sconcat` must change its
   signature: an override still written with `[Self]` compiles, but becomes an unrelated static
   method, and the default left fold silently takes its place. (#123)
+- **`Reader.contramapEnvironment` is now `contramap`** (method and curried static form), the same
+  name the `ReaderT` stacks use. (#124)
+
+### Added
+- **`Convert<A, B, E>`**, a fallible conversion `A -> Result<B, E>`, is a typealias of
+  `ReaderTResult<A, E, B>`, so it has the whole `ReaderTResult` surface. It replaces NetworkTools'
+  own `Convert` struct. (#124)
+- **Every `ReaderT` stack** gets a closure `init(_:)`, `run(_:)`, `callAsFunction(_:)` and
+  `contramap(_:)` (with a curried static form), so it can be built from and run as a function
+  without going through `rawValue`. (#124)
+- **`ReaderTResult`** gets `mapError(_:)`, `embed(_:)` (lift the failure into a larger error type
+  through a `Prism`), and `Semigroup`/`Monoid` instances when its value is one: both sides run
+  against the same environment, their values append left first, and the first failure wins. (#124)
 
 ### Performance
 - **Traversal reads build no intermediate arrays.** Every `Traversal` and `IndexedTraversal`

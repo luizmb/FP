@@ -39,38 +39,38 @@ import Testing
         #expect(toString(env) == "5")
     }
 
-    @Test func contramapEnvironment() {
+    @Test func contramap() {
         struct GlobalEnv {
             let local: Environment
             let prefix: String
         }
 
         let reader = Reader<Environment, Int> { env in env.multiplier }
-        let globalReader = reader.contramapEnvironment { (global: GlobalEnv) in global.local }
+        let globalReader = reader.contramap { (global: GlobalEnv) in global.local }
 
         let globalEnv = GlobalEnv(local: Environment(multiplier: 5, addend: 3), prefix: "test")
         #expect(globalReader(globalEnv) == 5)
     }
 
-    @Test func contramapEnvironmentCurried() {
+    @Test func contramapCurried() {
         struct GlobalEnv { let local: Environment }
 
         let reader = Reader<Environment, Int> { env in env.multiplier }
-        let widen = Reader<Environment, Int>.contramapEnvironment { (g: GlobalEnv) in g.local }
+        let widen = Reader<Environment, Int>.contramap { (g: GlobalEnv) in g.local }
         let globalReader = widen(reader)
 
         let globalEnv = GlobalEnv(local: Environment(multiplier: 7, addend: 0))
         #expect(globalReader(globalEnv) == 7)
     }
 
-    @Test func contramapEnvironmentPointFree() {
+    @Test func contramapPointFree() {
         struct GlobalEnv { let local: Environment }
 
         let readers: [Reader<Environment, Int>] = [
             Reader { $0.multiplier },
             Reader { $0.addend }
         ]
-        let widen = Reader<Environment, Int>.contramapEnvironment { (g: GlobalEnv) in g.local }
+        let widen = Reader<Environment, Int>.contramap { (g: GlobalEnv) in g.local }
         let global = readers.map(widen)
 
         let env = GlobalEnv(local: Environment(multiplier: 3, addend: 9))

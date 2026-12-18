@@ -53,12 +53,12 @@ import Foundation
 ///
 /// ## Contravariant functor on environment
 ///
-/// `Reader` is also a contravariant functor on `Environment` via ``contramapEnvironment(_:)``,
+/// `Reader` is also a contravariant functor on `Environment` via ``contramap(_:)``,
 /// which lets you widen a `Reader<LocalEnv, A>` into a `Reader<GlobalEnv, A>`:
 ///
 /// ```swift
 /// let localReader: Reader<UserService, String> = …
-/// let globalReader: Reader<AppEnv, String> = localReader.contramapEnvironment(\.userService)
+/// let globalReader: Reader<AppEnv, String> = localReader.contramap(\.userService)
 /// ```
 ///
 /// ## Comonad (when Environment: Monoid)

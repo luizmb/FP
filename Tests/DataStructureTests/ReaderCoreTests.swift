@@ -53,12 +53,12 @@ import Testing
         #expect(mapped(env) == "5")
     }
 
-    @Test func contramapEnvironment() {
+    @Test func contramap() {
         let reader = Reader<Int, String> { value in
             "\(value)"
         }
 
-        let contramapped = reader.contramapEnvironment { (env: Environment) in
+        let contramapped = reader.contramap { (env: Environment) in
             env.multiplier
         }
 

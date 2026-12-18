@@ -134,9 +134,9 @@ Reader<Config, Int>.asks { $0.multiplier }(Config(multiplier: 5))   // 5
 let doubled = base.local { Config(multiplier: $0.multiplier * 2) }
 doubled(Config(multiplier: 3))  // 60  (base would give 30, but env is doubled first)
 
-// contramapEnvironment — adapt a reader to a larger environment
+// contramap — adapt a reader to a larger environment
 struct AppConfig: Sendable { let config: Config }
-let appBase = base.contramapEnvironment { (app: AppConfig) in app.config }
+let appBase = base.contramap { (app: AppConfig) in app.config }
 appBase(AppConfig(config: Config(multiplier: 3)))  // 30
 ```
 
@@ -178,12 +178,16 @@ userName.rawValue(Config(multiplier: -1))  // nil
 let label: @Sendable (Int) -> String = { "User #\($0)" }
 label <£> maybeUser.readerT   // ReaderTOptional<Config, String>, same result
 
+// Every Reader-outer stack builds from a closure, runs with `run` (or a call), and adapts to a
+// larger environment with `contramap` (Haskell's `withReaderT`)
+let fromApp = userName.contramap { (app: AppConfig) in app.config }
+
 // Escape hatch: the whole Reader, e.g. to change the environment
 // (Haskell's `withReaderT` / `local`; the escape hatch takes the whole `Reader`)
 let scoped = userName.mapReaderT { $0.local { (cfg: Config) in Config(multiplier: cfg.multiplier * 2) } }
 
 // Other stacks, same shape:
-// ReaderTResult<Env, E, A>      wraps Reader<Env, Result<A, E>>  (may fail with a typed error)
+// ReaderTResult<Env, E, A>      wraps Reader<Env, Result<A, E>>  (may fail with a typed error; `Convert<Env, A, E>`)
 // ReaderTArray<Env, A>          wraps Reader<Env, [A]>           (may return multiple results)
 // ReaderTEither<Env, L, A>      wraps Reader<Env, Either<L, A>>  (left/right choice)
 // ReaderTAsyncStream<Env, A>    wraps Reader<Env, AsyncStream<A>> (async sequence of values)
@@ -249,7 +253,7 @@ import DataStructureOperators // Operators (<£>, <*>, >>-, >=>…)
 | `ask` | `MonadReader`'s `ask` |
 | `asks` | `MonadReader`'s `asks` |
 | `local` | `MonadReader`'s `local` |
-| `contramapEnvironment` | `Control.Monad.Reader`'s `withReader` (adapts a reader to a different, related environment) |
+| `contramap` | `Control.Monad.Reader`'s `withReader` (adapts a reader to a different, related environment) |
 | `pure` | `Applicative`'s `pure` / `return` |
 | `ReaderT{Inner}` stacks | `mtl`'s `ReaderT r m a` |
 
