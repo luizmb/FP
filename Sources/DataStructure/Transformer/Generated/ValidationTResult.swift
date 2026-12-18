@@ -143,6 +143,18 @@ public extension ValidationTResult where A: Sendable {
     }
 }
 
+// MARK: - Error side
+
+public extension ValidationTResult where A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<Err2: Error>(_ fn: @escaping @Sendable (Err) -> Err2) -> ValidationTResult<E, Err2, A> {
+        ValidationTResult<E, Err2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Validation where A: ResultLike {

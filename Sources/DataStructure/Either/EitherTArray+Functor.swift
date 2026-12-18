@@ -9,7 +9,7 @@ extension Either {
     /// mapT :: (a -> b) -> Either l (array a) -> Either l (array b)
     func mapT<Inner, C>(_ fn: @escaping @Sendable (Inner) -> C) -> Either<A, [C]>
     where B == [Inner] {
-        mapRight { $0.map(fn) }
+        map { $0.map(fn) }
     }
 
     /// Curried, point-free form of ``mapT(_:)``.

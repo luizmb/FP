@@ -143,6 +143,18 @@ public extension ValidationTEither where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Error side
+
+public extension ValidationTEither where L: Sendable, A: Sendable {
+    /// Transforms the left side of the inner layer, leaving values alone.
+    /// first :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the left value.
+    /// - Returns: The stack with the transformed left side.
+    func mapLeft<L2>(_ fn: @escaping @Sendable (L) -> L2) -> ValidationTEither<E, L2, A> {
+        ValidationTEither<E, L2, A>(rawValue.map { $0.mapLeft(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Validation where A: EitherLike {

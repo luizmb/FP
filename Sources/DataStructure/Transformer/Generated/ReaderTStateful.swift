@@ -238,6 +238,34 @@ public extension ReaderTStateful where Env: Sendable, S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTStateful where Env: Sendable, S: Sendable, A: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTStateful<Env, S, A> {
+        ReaderTStateful<Env, S, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTStateful<Env, S, A> {
+        ReaderTStateful<Env, S, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTStateful where Env: Sendable, S: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTStateful<Env, S, A> {
+        asks { $0 }
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: StatefulLike {

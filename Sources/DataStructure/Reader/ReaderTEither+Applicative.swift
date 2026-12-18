@@ -9,7 +9,7 @@ func applyReaderEither<Env: Sendable, L: Sendable, A: Sendable, B: Sendable>(
     _ readerA: Reader<Env, Either<L, A>>
 ) -> Reader<Env, Either<L, B>> {
     Reader { @Sendable env in
-        readerF(env).flatMap { @Sendable f in readerA(env).mapRight(f) }
+        readerF(env).flatMap { @Sendable f in readerA(env).map(f) }
     }
 }
 

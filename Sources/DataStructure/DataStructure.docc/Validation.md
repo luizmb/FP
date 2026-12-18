@@ -30,7 +30,7 @@ let upper2 = { $0.uppercased() } <£> Validation<[String], String>.failure(["err
 let upper3 = Validation<[String], String>.success("alice") <&> { $0.uppercased() }  // .success("ALICE")
 
 // Named functions
-let upper4 = Validation<[String], String>.success("alice").mapSuccess { $0.uppercased() }
+let upper4 = Validation<[String], String>.success("alice").map { $0.uppercased() }
 let upper5 = Validation<[String], String>.fmap { $0.uppercased() }(.success("alice"))
 ```
 
@@ -128,8 +128,8 @@ let alt3 = Validation<[String], Int>.failure(["a"]) <|> .failure(["b"])     // .
 ## Mapping both sides
 
 ```swift
-// mapFailure: transform the error type
-let shouted = Validation<[String], Int>.failure(["oops"]).mapFailure { $0.map { $0.uppercased() } }
+// mapError: transform the error type
+let shouted = Validation<[String], Int>.failure(["oops"]).mapError { $0.map { $0.uppercased() } }
 // .failure(["OOPS"])
 
 // bimap: transform both sides at once
@@ -246,10 +246,10 @@ There are no `OptionalTValidation` / `ArrayTValidation` stacks; map the outer co
 
 ```swift
 let maybeV: Validation<[String], Int>? = .success(5)
-let maybeDoubled = maybeV.map { $0.mapSuccess { $0 * 2 } }   // Optional(.success(10))
+let maybeDoubled = maybeV.map { $0.map { $0 * 2 } }   // Optional(.success(10))
 
 let vs: [Validation<[String], Int>] = [.success(1), .failure(["e"]), .success(3)]
-let vsDoubled = vs.map { $0.mapSuccess { $0 * 2 } }  // [.success(2), .failure(["e"]), .success(6)]
+let vsDoubled = vs.map { $0.map { $0 * 2 } }  // [.success(2), .failure(["e"]), .success(6)]
 ```
 
 Escape hatches (the whole nested value in, a new nested value out) follow Haskell's names:
@@ -276,7 +276,7 @@ import DataStructureOperators // Operators (<£>, <*>, *>, <*…), also for the 
 | `<£>` / `<&>` (`fmap`) | `fmap` / `<$>` |
 | `<*>` (error-accumulating apply) | `Data.Validation`'s `<*>` — accumulates via the `Semigroup e` constraint, identically to this library |
 | `bimap` | `Data.Bifunctor`'s `bimap` |
-| `mapFailure` | `Data.Bifunctor`'s `first` |
+| `mapError` | `Data.Bifunctor`'s `first` |
 | `toEither` | `Data.Validation`'s `toEither` |
 | `Validation(_ either:)` | `Data.Validation`'s `fromEither` |
 | `sequence` / `traverse` (Traversable) | `Data.Traversable`'s `sequence` / `traverse` |

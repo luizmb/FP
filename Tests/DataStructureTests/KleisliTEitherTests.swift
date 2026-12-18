@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import CoreFP
 import DataStructure
 import Testing
 
@@ -62,9 +63,9 @@ private enum ComputationError: Error, Equatable {
         }
         let pipeline = EitherTWriter<String, [String], Int>.kleisli({ doubled($0).eitherT }, { stringified($0).eitherT })
         let success = pipeline(21).rawValue
-        #expect(success.mapRight { $0.value } == .right("42"))
-        #expect(success.mapRight { $0.log } == .right(["doubled", "stringified"]))
-        #expect(pipeline(0).rawValue.mapRight { $0.value } == .left("non-positive"))
+        #expect(success.map(get(\.value)) == .right("42"))
+        #expect(success.map(get(\.log)) == .right(["doubled", "stringified"]))
+        #expect(pipeline(0).rawValue.map(get(\.value)) == .left("non-positive"))
     }
 
     // MARK: - OptionalTEither: Either<L, A>?

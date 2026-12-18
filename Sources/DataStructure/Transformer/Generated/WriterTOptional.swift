@@ -212,6 +212,63 @@ public extension WriterTOptional where A: Sendable {
     }
 }
 
+// MARK: - MonadWriter
+
+public extension WriterTOptional where A: Sendable {
+    /// Pairs the value with the log written so far.
+    /// listen :: m a -> m (a, w)
+    /// - Returns: The stack holding the value and the log.
+    func listen() -> WriterTOptional<W, (A, W)> {
+        let log = rawValue.log
+        return WriterTOptional<W, (A, W)>(Writer(rawValue.value.map { ($0, log) }, log))
+    }
+
+    /// Transforms the log written so far.
+    /// censor :: (w -> w) -> m a -> m a
+    /// - Parameter fn: Transforms the log.
+    /// - Returns: The stack with the transformed log.
+    func censor(_ fn: @escaping @Sendable (W) -> W) -> WriterTOptional<W, A> {
+        WriterTOptional<W, A>(Writer(rawValue.value, fn(rawValue.log)))
+    }
+}
+
+public extension WriterTOptional where A == Void {
+    /// Writes to the log.
+    /// tell :: w -> m ()
+    /// - Parameter log: The entry to append.
+    /// - Returns: The stack that writes `log`.
+    static func tell(_ log: W) -> WriterTOptional<W, A> {
+        WriterTOptional<W, A>(Writer(I.pure(()), log))
+    }
+}
+
+// MARK: - MonadError
+
+public extension WriterTOptional where A: Sendable {
+    /// The failed stack (`nil` inside).
+    /// throwError :: () -> m a
+    /// - Returns: The stack holding `nil`.
+    static func throwError() -> WriterTOptional<W, A> {
+        WriterTOptional<W, A>(O.pure(nil))
+    }
+
+    /// Recovers from `nil` with another stack; values pass through.
+    /// catchError :: m a -> (() -> m a) -> m a
+    /// - Parameter handler: The stack to run instead of `nil`.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable () -> WriterTOptional<W, A>) -> WriterTOptional<W, A> {
+        WriterTOptional<W, A>(rawValue.flatMap { inner in
+            switch inner {
+            case .none:
+                handler().rawValue
+
+            case .some:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: OptionalLike {

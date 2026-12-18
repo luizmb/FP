@@ -18,7 +18,7 @@
             var cancellables = Set<AnyCancellable>()
 
             let publisher = [1, 2, 3].publisher
-            let mapped = publisher.mapLeft { $0 * 2 }
+            let mapped = publisher.map { $0 * 2 }
 
             mapped.sink(
                 receiveCompletion: ignore,

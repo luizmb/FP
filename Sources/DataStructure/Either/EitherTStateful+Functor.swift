@@ -8,7 +8,7 @@ extension Either {
     /// Declaration.
     func mapT<S, Inner, C>(_ fn: @escaping @Sendable (Inner) -> C) -> Either<A, Stateful<S, C>>
     where B == Stateful<S, Inner> {
-        mapRight { stateful in stateful.map(fn) }
+        map { stateful in stateful.map(fn) }
     }
 
     /// The `property` property.

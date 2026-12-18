@@ -35,12 +35,12 @@ import Testing
 
     @Test func mapSuccess() {
         let v: Validation<String, Int> = .success(3)
-        #expect(v.mapSuccess { $0 + 1 } == .success(4))
+        #expect(v.map { $0 + 1 } == .success(4))
     }
 
     @Test func mapFailure() {
         let v: Validation<String, Int> = .failure("err")
-        #expect(v.mapFailure { [$0] } == .failure(["err"]))
+        #expect(v.mapError { [$0] } == .failure(["err"]))
     }
 
     @Test func bimapSuccess() {
@@ -290,12 +290,11 @@ import Testing
         #expect(Validation(v.toResult()) == v)
     }
 
-    @Test func mapIsMapSuccess() {
+    @Test func mapTransformsOnlySuccess() {
         let success: Validation<[String], Int> = .success(2)
         let failure: Validation<[String], Int> = .failure(["e"])
         #expect(success.map { $0 * 10 } == .success(20))
         #expect(failure.map { $0 * 10 } == .failure(["e"]))
-        #expect(success.map(String.init) == success.mapSuccess(String.init))
     }
 
     // MARK: - Transformer: EitherTValidation

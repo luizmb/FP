@@ -193,6 +193,35 @@ public extension ResultTWriter where A: Sendable {
     }
 }
 
+// MARK: - MonadWriter
+
+public extension ResultTWriter where A: Sendable {
+    /// Pairs the value with the log written so far.
+    /// listen :: m a -> m (a, w)
+    /// - Returns: The stack holding the value and the log.
+    func listen() -> ResultTWriter<E, W, (A, W)> {
+        ResultTWriter<E, W, (A, W)>(rawValue.map { $0.listen() })
+    }
+
+    /// Transforms the log written so far.
+    /// censor :: (w -> w) -> m a -> m a
+    /// - Parameter fn: Transforms the log.
+    /// - Returns: The stack with the transformed log.
+    func censor(_ fn: @escaping @Sendable (W) -> W) -> ResultTWriter<E, W, A> {
+        ResultTWriter<E, W, A>(rawValue.map { $0.censor(fn) })
+    }
+}
+
+public extension ResultTWriter where A == Void {
+    /// Writes to the log.
+    /// tell :: w -> m ()
+    /// - Parameter log: The entry to append.
+    /// - Returns: The stack that writes `log`.
+    static func tell(_ log: W) -> ResultTWriter<E, W, A> {
+        ResultTWriter<E, W, A>(.pure(Writer((), log)))
+    }
+}
+
 // MARK: - Lifting
 
 public extension Result where Success: WriterLike {

@@ -12,7 +12,7 @@
         /// mapT :: (a -> b) -> Publisher (either a) e -> Publisher (either b) e
         func mapT<L, Inner, B>(_ fn: @escaping @Sendable (Inner) -> B) -> AnyPublisher<Either<L, B>, Failure>
         where Output == Either<L, Inner> {
-            map { $0.mapRight(fn) }.eraseToAnyPublisher()
+            map { $0.map(fn) }.eraseToAnyPublisher()
         }
 
         /// Curried, point-free form of ``mapT(_:)``.

@@ -229,6 +229,91 @@ public extension StatefulTWriter where S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadState
+
+public extension StatefulTWriter where S: Sendable, A: Sendable {
+    /// Reads a value from the state.
+    /// gets :: (s -> a) -> m a
+    /// - Parameter fn: Projects the value from the state.
+    /// - Returns: The stack holding the projected value, leaving the state alone.
+    static func gets(_ fn: @escaping @Sendable (S) -> A) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A> { state in I.pure(fn(state)) }
+    }
+
+    /// Reads the state and replaces it in one step.
+    /// state :: (s -> (a, s)) -> m a
+    /// - Parameter fn: Computes the value and the next state from the current state.
+    /// - Returns: The stack holding the value, with the state replaced.
+    static func state(_ fn: @escaping @Sendable (S) -> (A, S)) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A> { state in
+            let (value, next) = fn(state)
+            state = next
+            return I.pure(value)
+        }
+    }
+}
+
+public extension StatefulTWriter where S: Sendable, A == S {
+    /// The state itself.
+    /// get :: m s
+    static var get: StatefulTWriter<S, W, A> {
+        gets { $0 }
+    }
+}
+
+public extension StatefulTWriter where S: Sendable, A == Void {
+    /// Replaces the state.
+    /// put :: s -> m ()
+    /// - Parameter new: The new state.
+    /// - Returns: The stack that replaces the state.
+    static func put(_ new: S) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A> { state in
+            state = new
+            return I.pure(())
+        }
+    }
+
+    /// Transforms the state.
+    /// modify :: (s -> s) -> m ()
+    /// - Parameter fn: Computes the next state from the current one.
+    /// - Returns: The stack that transforms the state.
+    static func modify(_ fn: @escaping @Sendable (S) -> S) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A> { state in
+            state = fn(state)
+            return I.pure(())
+        }
+    }
+}
+
+// MARK: - MonadWriter
+
+public extension StatefulTWriter where S: Sendable, A: Sendable {
+    /// Pairs the value with the log written so far.
+    /// listen :: m a -> m (a, w)
+    /// - Returns: The stack holding the value and the log.
+    func listen() -> StatefulTWriter<S, W, (A, W)> {
+        StatefulTWriter<S, W, (A, W)>(rawValue.map { $0.listen() })
+    }
+
+    /// Transforms the log written so far.
+    /// censor :: (w -> w) -> m a -> m a
+    /// - Parameter fn: Transforms the log.
+    /// - Returns: The stack with the transformed log.
+    func censor(_ fn: @escaping @Sendable (W) -> W) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A>(rawValue.map { $0.censor(fn) })
+    }
+}
+
+public extension StatefulTWriter where S: Sendable, A == Void {
+    /// Writes to the log.
+    /// tell :: w -> m ()
+    /// - Parameter log: The entry to append.
+    /// - Returns: The stack that writes `log`.
+    static func tell(_ log: W) -> StatefulTWriter<S, W, A> {
+        StatefulTWriter<S, W, A>(.pure(Writer((), log)))
+    }
+}
+
 // MARK: - Lifting
 
 public extension Stateful where A: WriterLike {

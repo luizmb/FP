@@ -20,15 +20,7 @@ public typealias Convert<A, B, E: Error> = ReaderTResult<A, E, B>
 
 // MARK: - Failure side
 
-public extension ReaderTResult {
-    /// Transforms the failure, leaving the input and the output alone.
-    /// withExceptT :: (e -> e') -> ExceptT e m a -> ExceptT e' m a
-    /// - Parameter fn: Transformation of the failure.
-    /// - Returns: The same stack, failing with `E2`.
-    func mapError<E2: Error>(_ fn: @escaping @Sendable (E) -> E2) -> ReaderTResult<Env, E2, A> {
-        mapReaderT { $0.mapReader { $0.mapError(fn) } }
-    }
-
+public extension ReaderTResult where Env: Sendable, A: Sendable {
     /// Changes the failure to a larger error type that contains it, e.g. a protocol error with a
     /// `case binary(BinaryError)`: every failure goes through the prism's `review`.
     /// - Parameter prism: Focuses the larger error type on this stack's failure type.

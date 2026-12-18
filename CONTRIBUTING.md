@@ -108,6 +108,11 @@ CoreFP types, otherwise in `DataStructure`; operators in the matching operator m
 - Every stack without a stream layer gets static `liftOuter(_:)` (the outer layer around a value, the
   inner filled with `pure`) and `liftInner(_:)` (the inner layer, the outer filled with `pure`):
   Haskell's `lift`, named by the layer it takes.
+- mtl operations, where the capability rules allow them: `ask` / `asks(_:)` / `local(_:)` on
+  Reader-outer stacks, `get` / `gets(_:)` / `put(_:)` / `modify(_:)` / `state(_:)` on Stateful-outer
+  stacks, `tell(_:)` / `listen()` / `censor(_:)` with a Writer layer, `throwError(_:)` /
+  `catchError(_:)` with a Result, Either or Optional inner layer, and `mapError(_:)` (`mapLeft(_:)`
+  for an Either inner) on the error side.
 
 **Capabilities.** Beyond that shared surface, which members a stack gets is decided by rules, not by
 memory. In the generator, every `Layer` states its `facts` (traversable, Alternative, bifunctor,

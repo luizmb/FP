@@ -135,7 +135,7 @@
             var cancellables = Set<AnyCancellable>()
             let publisher = [1, 2, 3].publisher
 
-            let doubled = publisher.mapLeft { $0 * 2 }
+            let doubled = publisher.map { $0 * 2 }
 
             var results: [Int] = []
             doubled.sink(
@@ -156,7 +156,7 @@
 
             let publisher = Fail<Int, TestError>(error: .original)
 
-            let mapped = publisher.mapRight(const(TestError.mapped))
+            let mapped = publisher.mapError(const(TestError.mapped))
 
             var capturedError: TestError?
             mapped.sink(

@@ -229,6 +229,89 @@ public extension StatefulTOptional where S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadState
+
+public extension StatefulTOptional where S: Sendable, A: Sendable {
+    /// Reads a value from the state.
+    /// gets :: (s -> a) -> m a
+    /// - Parameter fn: Projects the value from the state.
+    /// - Returns: The stack holding the projected value, leaving the state alone.
+    static func gets(_ fn: @escaping @Sendable (S) -> A) -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A> { state in I.pure(fn(state)) }
+    }
+
+    /// Reads the state and replaces it in one step.
+    /// state :: (s -> (a, s)) -> m a
+    /// - Parameter fn: Computes the value and the next state from the current state.
+    /// - Returns: The stack holding the value, with the state replaced.
+    static func state(_ fn: @escaping @Sendable (S) -> (A, S)) -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A> { state in
+            let (value, next) = fn(state)
+            state = next
+            return I.pure(value)
+        }
+    }
+}
+
+public extension StatefulTOptional where S: Sendable, A == S {
+    /// The state itself.
+    /// get :: m s
+    static var get: StatefulTOptional<S, A> {
+        gets { $0 }
+    }
+}
+
+public extension StatefulTOptional where S: Sendable, A == Void {
+    /// Replaces the state.
+    /// put :: s -> m ()
+    /// - Parameter new: The new state.
+    /// - Returns: The stack that replaces the state.
+    static func put(_ new: S) -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A> { state in
+            state = new
+            return I.pure(())
+        }
+    }
+
+    /// Transforms the state.
+    /// modify :: (s -> s) -> m ()
+    /// - Parameter fn: Computes the next state from the current one.
+    /// - Returns: The stack that transforms the state.
+    static func modify(_ fn: @escaping @Sendable (S) -> S) -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A> { state in
+            state = fn(state)
+            return I.pure(())
+        }
+    }
+}
+
+// MARK: - MonadError
+
+public extension StatefulTOptional where S: Sendable, A: Sendable {
+    /// The failed stack (`nil` inside).
+    /// throwError :: () -> m a
+    /// - Returns: The stack holding `nil`.
+    static func throwError() -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A>(O.pure(nil))
+    }
+
+    /// Recovers from `nil` with another stack; values pass through.
+    /// catchError :: m a -> (() -> m a) -> m a
+    /// - Parameter handler: The stack to run instead of `nil`.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable () -> StatefulTOptional<S, A>) -> StatefulTOptional<S, A> {
+        StatefulTOptional<S, A>(rawValue.flatMap { inner in
+            switch inner {
+            case .none:
+                handler().rawValue
+
+            case .some:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Stateful where A: OptionalLike {

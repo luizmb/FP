@@ -151,7 +151,7 @@ private func checkApplicative<T, TF, R: Equatable>(
         let samples = [nested.eitherT, Stack(.left("e")), Stack(.right([]))]
 
         #expect(nested.eitherT.rawValue == nested)
-        let escaped: Stack = nested.eitherT.mapEitherT { $0.mapRight { $0 + [9] } }
+        let escaped: Stack = nested.eitherT.mapEitherT { $0.map { $0 + [9] } }
         #expect(escaped.rawValue == .right([1, 2, 9]))
         checkFunctor(samples, map: { $0.map($1) }, observe: \.rawValue)
         checkApplicative(
@@ -171,7 +171,7 @@ private func checkApplicative<T, TF, R: Equatable>(
         let samples = [nested.eitherT, Stack(.left("e"))]
 
         #expect(nested.eitherT.rawValue == nested)
-        let escaped: Stack = nested.eitherT.mapEitherT { $0.mapRight { NonEmpty(head: $0.head) } }
+        let escaped: Stack = nested.eitherT.mapEitherT { $0.map { NonEmpty(head: $0.head) } }
         #expect(escaped.rawValue == .right(NonEmpty(head: 1)))
         checkFunctor(samples, map: { $0.map($1) }, observe: \.rawValue)
         checkApplicative(
@@ -229,7 +229,7 @@ private func checkApplicative<T, TF, R: Equatable>(
         typealias Stack = EitherTStateful<String, Int, Int>
         let nested: Either<String, Stateful<Int, Int>> = .right(tick)
         let samples = [nested.eitherT, Stack(.left("e"))]
-        let observe: (Stack) -> Either<String, [Int]> = { $0.rawValue.mapRight(runAt1) }
+        let observe: (Stack) -> Either<String, [Int]> = { $0.rawValue.map(runAt1) }
 
         #expect(observe(nested.eitherT) == .right([20, 2]))
         let escaped: Stack = nested.eitherT.mapEitherT(const(Stack.O.left("gone")))

@@ -11,7 +11,7 @@ public extension Result {
             .success(.failure(e))
 
         case let .success(a):
-            f(a).mapSuccess(Result<C, Failure>.success)
+            f(a).map(Result<C, Failure>.success)
         }
     }
 

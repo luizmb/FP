@@ -23,7 +23,7 @@ public extension Either {
         _ functions: Either<A, @Sendable (B0) -> B>,
         _ values: Either<A, B0>
     ) -> Either<A, B> where A: Sendable, B0: Sendable {
-        functions.flatMap { @Sendable f in values.mapRight(f) }
+        functions.flatMap { @Sendable f in values.map(f) }
     }
 
     /// seqRight :: Either<a, b> -> Either<a, c> -> Either<a, c>
@@ -35,7 +35,7 @@ public extension Either {
     /// seqLeft :: Either<a, b> -> Either<a, c> -> Either<a, b>
     /// Run both, return the left result
     func seqLeft<C>(_ rhs: Either<A, C>) -> Either<A, B> where A: Sendable, B: Sendable, C: Sendable {
-        flatMap { b in rhs.mapRight(const(b)) }
+        flatMap { b in rhs.map(const(b)) }
     }
 
     fileprivate struct UnexpectedLeftError<L: Sendable>: Error {

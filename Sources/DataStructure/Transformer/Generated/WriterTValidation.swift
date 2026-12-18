@@ -162,6 +162,18 @@ public extension WriterTValidation where A: Sendable {
     }
 }
 
+// MARK: - Error side
+
+public extension WriterTValidation where A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Semigroup>(_ fn: @escaping @Sendable (E) -> E2) -> WriterTValidation<W, E2, A> {
+        WriterTValidation<W, E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: ValidationLike {

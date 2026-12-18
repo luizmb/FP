@@ -212,6 +212,76 @@ public extension WriterTEither where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadWriter
+
+public extension WriterTEither where L: Sendable, A: Sendable {
+    /// Pairs the value with the log written so far.
+    /// listen :: m a -> m (a, w)
+    /// - Returns: The stack holding the value and the log.
+    func listen() -> WriterTEither<W, L, (A, W)> {
+        let log = rawValue.log
+        return WriterTEither<W, L, (A, W)>(Writer(rawValue.value.map { ($0, log) }, log))
+    }
+
+    /// Transforms the log written so far.
+    /// censor :: (w -> w) -> m a -> m a
+    /// - Parameter fn: Transforms the log.
+    /// - Returns: The stack with the transformed log.
+    func censor(_ fn: @escaping @Sendable (W) -> W) -> WriterTEither<W, L, A> {
+        WriterTEither<W, L, A>(Writer(rawValue.value, fn(rawValue.log)))
+    }
+}
+
+public extension WriterTEither where L: Sendable, A == Void {
+    /// Writes to the log.
+    /// tell :: w -> m ()
+    /// - Parameter log: The entry to append.
+    /// - Returns: The stack that writes `log`.
+    static func tell(_ log: W) -> WriterTEither<W, L, A> {
+        WriterTEither<W, L, A>(Writer(I.pure(()), log))
+    }
+}
+
+// MARK: - MonadError
+
+public extension WriterTEither where L: Sendable, A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: L) -> WriterTEither<W, L, A> {
+        WriterTEither<W, L, A>(O.pure(.left(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (L) -> WriterTEither<W, L, A>) -> WriterTEither<W, L, A> {
+        WriterTEither<W, L, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .left(error):
+                handler(error).rawValue
+
+            case .right:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension WriterTEither where L: Sendable, A: Sendable {
+    /// Transforms the left side of the inner layer, leaving values alone.
+    /// first :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the left value.
+    /// - Returns: The stack with the transformed left side.
+    func mapLeft<L2>(_ fn: @escaping @Sendable (L) -> L2) -> WriterTEither<W, L2, A> {
+        WriterTEither<W, L2, A>(rawValue.map { $0.mapLeft(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: EitherLike {

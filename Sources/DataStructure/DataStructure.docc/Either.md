@@ -27,7 +27,7 @@ let mapped4 = Either<String, Int>.left("error") <&> { $0 * 2 }  // .left("error"
 
 // Named function
 let mapped5 = Either<String, Int>.fmap { $0 * 2 }(.right(5))  // .right(10)
-let mapped6 = Either<String, Int>.right(5).mapRight { $0 * 2 }  // .right(10)
+let mapped6 = Either<String, Int>.right(5).map { $0 * 2 }  // .right(10)
 ```
 
 ---
@@ -272,7 +272,7 @@ import DataStructureOperators // Operators (<£>, <*>, >>-, >=>…) for Either a
 |---|---|
 | `Either<Left, Right>` | `Data.Either`'s `Either a b` |
 | `.left` / `.right` | `Left` / `Right` |
-| `<£>` / `<&>` (`fmap`) | `fmap` / `<$>` — note: Haskell's `Functor` instance for `Either a` maps over `Right` only, exactly matching this library's `mapRight` |
+| `<£>` / `<&>` (`fmap`) | `fmap` / `<$>` — note: Haskell's `Functor` instance for `Either a` maps over `Right` only, exactly matching this library's `map` |
 | `bimap` | `Data.Bifunctor`'s `bimap` |
 | `mapLeft` | `Data.Bifunctor`'s `first` |
 | `<*>` | `Applicative`'s `<*>` (short-circuits on the first `Left`) |

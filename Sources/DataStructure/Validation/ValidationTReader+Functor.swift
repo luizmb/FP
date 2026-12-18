@@ -9,7 +9,7 @@ extension Validation {
     /// mapT :: (a -> b) -> Validation e (reader a) -> Validation e (reader b)
     func mapT<Env, Inner, B>(_ fn: @escaping @Sendable (Inner) -> B) -> Validation<E, Reader<Env, B>>
     where A == Reader<Env, Inner> {
-        mapSuccess { $0.mapReader(fn) }
+        map { $0.mapReader(fn) }
     }
 
     /// Curried, point-free form of ``mapT(_:)``.

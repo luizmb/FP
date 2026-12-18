@@ -10,11 +10,11 @@ import Testing
 
     @Test func mapRight() {
         let right: Either<String, Int> = .right(5)
-        let result = right.mapRight { $0 * 2 }
+        let result = right.map { $0 * 2 }
         #expect(result == .right(10))
 
         let left: Either<String, Int> = .left("error")
-        let leftResult = left.mapRight { $0 * 2 }
+        let leftResult = left.map { $0 * 2 }
         #expect(leftResult == .left("error"))
     }
 
@@ -57,8 +57,8 @@ import Testing
         let right: Either<String, Int> = .right(5)
         let left: Either<String, Int> = .left("error")
 
-        #expect(right.mapRight(id) == right)
-        #expect(left.mapRight(id) == left)
+        #expect(right.map(id) == right)
+        #expect(left.map(id) == left)
     }
 
     @Test func functorCompositionLaw() {
@@ -68,8 +68,8 @@ import Testing
         let f: @Sendable (Int) -> Int = { $0 * 2 }
         let g: @Sendable (Int) -> String = { "\($0)" }
 
-        let composed = value.mapRight(compose(f, g))
-        let separate = value.mapRight(f).mapRight(g)
+        let composed = value.map(compose(f, g))
+        let separate = value.map(f).map(g)
 
         #expect(composed == separate)
     }

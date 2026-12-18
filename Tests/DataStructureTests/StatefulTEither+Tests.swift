@@ -68,7 +68,7 @@ import Testing
     @Test func eitherTStatefulMapTRight() {
         let e: Either<String, Stateful<Int, Int>> = .right(.get)
         let mapped = e.eitherT.map { $0 * 2 }.rawValue
-        #expect(mapped.mapRight { $0.eval(5) } == .right(10))
+        #expect(mapped.map { $0.eval(5) } == .right(10))
     }
 
     @Test func eitherTStatefulMapTLeft() {

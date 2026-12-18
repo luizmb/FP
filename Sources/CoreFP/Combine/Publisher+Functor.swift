@@ -28,20 +28,6 @@
         }
 
         /// Declaration.
-        func mapLeft<A1>(
-            _ lf: @escaping @Sendable (Output) -> A1
-        ) -> any Publisher<A1, Failure> {
-            map(lf)
-        }
-
-        /// Declaration.
-        func mapRight<B1: Error>(
-            _ rf: @escaping @Sendable (B) -> B1
-        ) -> any Publisher<A, B1> {
-            mapError(rf)
-        }
-
-        /// Declaration.
         func bimap<A1, B1: Error>(
             _ lf: @escaping @Sendable (A) -> A1,
             _ rf: @escaping @Sendable (B) -> B1

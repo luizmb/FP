@@ -11,14 +11,17 @@ public extension Either {
         { $0.map(fn) }
     }
 
-    /// Functor map: transforms the `.right` value, leaving `.left` untouched. Same as ``mapRight(_:)``.
+    /// Functor map: transforms the `.right` value, leaving `.left` untouched.
     /// fmap :: (b -> b1) -> Either a b -> Either a b1
     /// - Parameter fn: Function applied to the wrapped value when `self` is `.right`.
     /// - Returns: A new `Either` with the transformed right type, unchanged if `self` is `.left`.
     func map<B1>(
         _ fn: @escaping @Sendable (B) -> B1
     ) -> Either<A, B1> {
-        mapRight(fn)
+        match(
+            caseLeft: Either<A, B1>.left,
+            caseRight: compose(fn, Either<A, B1>.right)
+        )
     }
 
     /// Transforms the `.left` value, leaving `.right` untouched.
@@ -31,19 +34,6 @@ public extension Either {
         match(
             caseLeft: compose(lf, Either<A1, B>.left),
             caseRight: Either<A1, B>.right
-        )
-    }
-
-    /// Transforms the `.right` value, leaving `.left` untouched (the `Functor.map` for `Either`).
-    /// fmap :: (b -> b1) -> Either a b -> Either a b1
-    /// - Parameter rf: Function applied to the wrapped value when `self` is `.right`.
-    /// - Returns: A new `Either` with the transformed right type, unchanged if `self` is `.left`.
-    func mapRight<B1>(
-        _ rf: @escaping @Sendable (B) -> B1
-    ) -> Either<A, B1> {
-        match(
-            caseLeft: Either<A, B1>.left,
-            caseRight: compose(rf, Either<A, B1>.right)
         )
     }
 
