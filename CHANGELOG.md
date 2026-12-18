@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`ReaderTResult`** gets `mapError(_:)`, `embed(_:)` (lift the failure into a larger error type
   through a `Prism`), and `Semigroup`/`Monoid` instances when its value is one: both sides run
   against the same environment, their values append left first, and the first failure wins. (#124)
+- **`PartialIso<A, B, E>`**, a pair of fallible conversions that undo each other where they
+  succeed (Rendel and Ostermann, 2010), with typed failures in both directions: `inverted`,
+  `compose` (`>>>` / `<<<`, also with `Iso` on either side), `product`, `sum`, `mapError` and
+  `identity`. `Iso.partial()` and `Prism.partial(mismatch:)` lift the optics into it. The partial-iso
+  laws are property-tested. (#124)
 
 ### Performance
 - **Traversal reads build no intermediate arrays.** Every `Traversal` and `IndexedTraversal`

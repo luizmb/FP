@@ -148,3 +148,6 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 - ``WriterTResult``
 - ``WriterTStateful``
 - ``WriterTValidation``
+
+### Invertible Syntax
+- ``PartialIso``
