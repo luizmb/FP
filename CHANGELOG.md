@@ -29,8 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`PartialIso<A, B, E>`**, a pair of fallible conversions that undo each other where they
   succeed (Rendel and Ostermann, 2010), with typed failures in both directions: `inverted`,
   `compose` (`>>>` / `<<<`, also with `Iso` on either side), `product`, `sum`, `mapError` and
-  `identity`. `Iso.partial()` and `Prism.partial(mismatch:)` lift the optics into it. The partial-iso
-  laws are property-tested. (#124)
+  `identity`. It lives in CoreFP next to `Iso` and `Prism`; each direction is a plain
+  `(A) -> Result<B, E>` (`Convert(iso.apply)` makes it an arrow). `Iso.partial()` and
+  `Prism.partial(mismatch:)` lift the optics into it, and `Prism.partial()` fails with the new
+  `CaseMismatch<S>`, which carries the value that wasn't the prism's case. The partial-iso laws are
+  property-tested. (#124)
 
 ### Performance
 - **Traversal reads build no intermediate arrays.** Every `Traversal` and `IndexedTraversal`

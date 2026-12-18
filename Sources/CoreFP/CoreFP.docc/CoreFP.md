@@ -46,6 +46,8 @@ Import [CoreFPOperators](../corefpoperators) alongside this module for the opera
 - ``Lens``
 - ``Prism``
 - ``Iso``
+- ``PartialIso``
+- ``CaseMismatch``
 - ``AffineTraversal``
 - ``Traversal``
 

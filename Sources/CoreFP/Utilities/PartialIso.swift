@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import CoreFP
 
 /// A pair of fallible conversions that undo each other where they succeed.
 ///
@@ -24,25 +23,19 @@ import CoreFP
 ///     apply: { UInt(exactly: $0).map(Result.success) ?? .failure(.negative($0)) },
 ///     unapply: { Int(exactly: $0).map(Result.success) ?? .failure(.tooLarge($0)) }
 /// )
-/// positive.apply.run(3)            // .success(3)
-/// positive.inverted.apply.run(3)   // .success(3)
+/// positive.apply(3)            // .success(3)
+/// positive.inverted.apply(3)   // .success(3)
 /// ```
 ///
-/// - SeeAlso: ``Convert``, ``ReaderTResult``
+/// Each direction is a plain `(A) -> Result<B, E>`; DataStructure's `Convert(iso.apply)` wraps one
+/// as a composable arrow.
+///
+/// - SeeAlso: ``Iso``, ``Prism``
 public struct PartialIso<A, B, E: Error>: Sendable {
     /// The forward conversion.
-    public let apply: ReaderTResult<A, E, B>
+    public let apply: @Sendable (A) -> Result<B, E>
     /// The backward conversion.
-    public let unapply: ReaderTResult<B, E, A>
-
-    /// Pairs two conversions. They must undo each other where they succeed.
-    /// - Parameters:
-    ///   - apply: The forward conversion.
-    ///   - unapply: The backward conversion.
-    public init(apply: ReaderTResult<A, E, B>, unapply: ReaderTResult<B, E, A>) {
-        self.apply = apply
-        self.unapply = unapply
-    }
+    public let unapply: @Sendable (B) -> Result<A, E>
 
     /// Pairs two fallible functions. They must undo each other where they succeed.
     /// - Parameters:
@@ -52,7 +45,8 @@ public struct PartialIso<A, B, E: Error>: Sendable {
         apply: @escaping @Sendable (A) -> Result<B, E>,
         unapply: @escaping @Sendable (B) -> Result<A, E>
     ) {
-        self.init(apply: ReaderTResult(apply), unapply: ReaderTResult(unapply))
+        self.apply = apply
+        self.unapply = unapply
     }
 
     /// The same partial iso, read the other way.
@@ -64,7 +58,7 @@ public struct PartialIso<A, B, E: Error>: Sendable {
     /// - Parameter fn: Transformation of the failure.
     /// - Returns: The same partial iso, failing with `E2`.
     public func mapError<E2: Error>(_ fn: @escaping @Sendable (E) -> E2) -> PartialIso<A, B, E2> {
-        PartialIso<A, B, E2>(apply: apply.mapError(fn), unapply: unapply.mapError(fn))
+        PartialIso<A, B, E2>(apply: { apply($0).mapError(fn) }, unapply: { unapply($0).mapError(fn) })
     }
 }
 
@@ -86,8 +80,8 @@ public extension PartialIso {
     /// - Returns: The composed partial iso.
     func compose<C>(_ other: PartialIso<B, C, E>) -> PartialIso<A, C, E> {
         PartialIso<A, C, E>(
-            apply: { a in apply.run(a).flatMap(other.apply.run) },
-            unapply: { c in other.unapply.run(c).flatMap(unapply.run) }
+            apply: { apply($0).flatMap(other.apply) },
+            unapply: { other.unapply($0).flatMap(unapply) }
         )
     }
 
@@ -108,7 +102,7 @@ public extension Iso {
     }
 }
 
-// MARK: - Product and sum
+// MARK: - Product
 
 public extension PartialIso {
     /// Runs two partial isos side by side on the parts of a pair. The left part fails first.
@@ -116,18 +110,8 @@ public extension PartialIso {
     /// - Returns: A partial iso between the pairs.
     func product<C, D>(_ other: PartialIso<C, D, E>) -> PartialIso<(A, C), (B, D), E> {
         PartialIso<(A, C), (B, D), E>(
-            apply: { pair in apply.run(pair.0).flatMap { b in other.apply.run(pair.1).map { (b, $0) } } },
-            unapply: { pair in unapply.run(pair.0).flatMap { a in other.unapply.run(pair.1).map { (a, $0) } } }
-        )
-    }
-
-    /// Runs one of two partial isos, picked by the side of an `Either`.
-    /// - Parameter other: The partial iso for the right side.
-    /// - Returns: A partial iso between the `Either`s.
-    func sum<C, D>(_ other: PartialIso<C, D, E>) -> PartialIso<Either<A, C>, Either<B, D>, E> {
-        PartialIso<Either<A, C>, Either<B, D>, E>(
-            apply: { $0.match(caseLeft: { apply.run($0).map(Either.left) }, caseRight: { other.apply.run($0).map(Either.right) }) },
-            unapply: { $0.match(caseLeft: { unapply.run($0).map(Either.left) }, caseRight: { other.unapply.run($0).map(Either.right) }) }
+            apply: { pair in apply(pair.0).flatMap { b in other.apply(pair.1).map { (b, $0) } } },
+            unapply: { pair in unapply(pair.0).flatMap { a in other.unapply(pair.1).map { (a, $0) } } }
         )
     }
 }

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreFP
-import CoreFPOperators
-import DataStructure
 
 // MARK: - PartialIso composition — left-to-right
 
