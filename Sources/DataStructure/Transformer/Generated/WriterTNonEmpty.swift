@@ -42,6 +42,25 @@ public struct WriterTNonEmpty<W: Monoid, A: Sendable>: TransformerStack {
 
 extension WriterTNonEmpty: Sendable {}
 
+// MARK: - Running
+
+public extension WriterTNonEmpty {
+    /// Pairs an inner layer with its log.
+    /// - Parameters:
+    ///   - value: The inner layer.
+    ///   - log: The accumulated log.
+    init(_ value: I, log: W) {
+        self.init(Writer(value, log))
+    }
+
+    /// The inner layer and the log.
+    /// runWriterT :: WriterT w m a -> m (a, w)
+    /// - Returns: The inner layer and the log.
+    func run() -> (value: I, log: W) {
+        (rawValue.value, rawValue.log)
+    }
+}
+
 // MARK: - Functor
 
 public extension WriterTNonEmpty {
@@ -120,6 +139,26 @@ public extension WriterTNonEmpty {
         _ rhs: WriterTNonEmpty<W, B>
     ) -> WriterTNonEmpty<W, A> {
         WriterTNonEmpty<W, A>(seqLeftWriterNonEmpty(rawValue, rhs.rawValue))
+    }
+}
+
+// MARK: - Lifting one layer
+
+public extension WriterTNonEmpty {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Writer<W, A>) -> WriterTNonEmpty<W, A> {
+        WriterTNonEmpty<W, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> WriterTNonEmpty<W, A> {
+        WriterTNonEmpty<W, A>(.pure(inner))
     }
 }
 

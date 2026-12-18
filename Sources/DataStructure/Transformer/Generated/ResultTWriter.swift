@@ -173,6 +173,26 @@ public extension ResultTWriter where A: Sendable {
     }
 }
 
+// MARK: - Lifting one layer
+
+public extension ResultTWriter where A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Result<A, E>) -> ResultTWriter<E, W, A> {
+        ResultTWriter<E, W, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> ResultTWriter<E, W, A> {
+        ResultTWriter<E, W, A>(.pure(inner))
+    }
+}
+
 // MARK: - Lifting
 
 public extension Result where Success: WriterLike {

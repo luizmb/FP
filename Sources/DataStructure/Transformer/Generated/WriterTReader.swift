@@ -42,6 +42,25 @@ public struct WriterTReader<W: Monoid, Env, A>: TransformerStack {
 
 extension WriterTReader: Sendable where Env: Sendable, A: Sendable {}
 
+// MARK: - Running
+
+public extension WriterTReader {
+    /// Pairs an inner layer with its log.
+    /// - Parameters:
+    ///   - value: The inner layer.
+    ///   - log: The accumulated log.
+    init(_ value: I, log: W) {
+        self.init(Writer(value, log))
+    }
+
+    /// The inner layer and the log.
+    /// runWriterT :: WriterT w m a -> m (a, w)
+    /// - Returns: The inner layer and the log.
+    func run() -> (value: I, log: W) {
+        (rawValue.value, rawValue.log)
+    }
+}
+
 // MARK: - Functor
 
 public extension WriterTReader where Env: Sendable, A: Sendable {
@@ -120,6 +139,26 @@ public extension WriterTReader where Env: Sendable, A: Sendable {
         _ rhs: WriterTReader<W, Env, B>
     ) -> WriterTReader<W, Env, A> {
         WriterTReader<W, Env, A>(seqLeftWriterReader(rawValue, rhs.rawValue))
+    }
+}
+
+// MARK: - Lifting one layer
+
+public extension WriterTReader where Env: Sendable, A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Writer<W, A>) -> WriterTReader<W, Env, A> {
+        WriterTReader<W, Env, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> WriterTReader<W, Env, A> {
+        WriterTReader<W, Env, A>(.pure(inner))
     }
 }
 

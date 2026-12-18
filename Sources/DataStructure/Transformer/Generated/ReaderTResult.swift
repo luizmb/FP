@@ -218,6 +218,26 @@ public extension ReaderTResult where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Lifting one layer
+
+public extension ReaderTResult where Env: Sendable, A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Reader<Env, A>) -> ReaderTResult<Env, E, A> {
+        ReaderTResult<Env, E, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> ReaderTResult<Env, E, A> {
+        ReaderTResult<Env, E, A>(.pure(inner))
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: ResultLike {

@@ -42,6 +42,25 @@ public struct WriterTStateful<W: Monoid, S, A>: TransformerStack {
 
 extension WriterTStateful: Sendable where S: Sendable, A: Sendable {}
 
+// MARK: - Running
+
+public extension WriterTStateful {
+    /// Pairs an inner layer with its log.
+    /// - Parameters:
+    ///   - value: The inner layer.
+    ///   - log: The accumulated log.
+    init(_ value: I, log: W) {
+        self.init(Writer(value, log))
+    }
+
+    /// The inner layer and the log.
+    /// runWriterT :: WriterT w m a -> m (a, w)
+    /// - Returns: The inner layer and the log.
+    func run() -> (value: I, log: W) {
+        (rawValue.value, rawValue.log)
+    }
+}
+
 // MARK: - Functor
 
 public extension WriterTStateful where S: Sendable, A: Sendable {
@@ -120,6 +139,26 @@ public extension WriterTStateful where S: Sendable, A: Sendable {
         _ rhs: WriterTStateful<W, S, B>
     ) -> WriterTStateful<W, S, A> {
         WriterTStateful<W, S, A>(seqLeftWriterStateful(rawValue, rhs.rawValue))
+    }
+}
+
+// MARK: - Lifting one layer
+
+public extension WriterTStateful where S: Sendable, A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Writer<W, A>) -> WriterTStateful<W, S, A> {
+        WriterTStateful<W, S, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> WriterTStateful<W, S, A> {
+        WriterTStateful<W, S, A>(.pure(inner))
     }
 }
 
