@@ -950,10 +950,280 @@ func operatorFile(_ stack: Stack) -> String {
     return wrapCombine(stack, imports: imports, body: ops.joined(separator: "\n\n"))
 }
 
+// MARK: - Capabilities (#127)
+
+// Which operations each stack should have is derived here, not remembered. Each `Layer` states the facts
+// the rules need (`facts`); each `Capability` has one composition rule (`Stack.composes`), the Haskell
+// instance it mirrors. `Stack.implements` records what the templates emit today, so the coverage report
+// shows every gap.
+// `--check` verifies the facts against the base types' API (and the naming standard), so the table can't
+// drift from the code.
+
+/// What a layer can do on its own, as its base type provides it.
+struct LayerFacts {
+    var traversable = false
+    var alternative = false
+    var bifunctor = false
+    var zip = false
+    /// Carries a failure (structural: no API witness yet, `throwError` / `catchError` arrive with #127).
+    var error = false
+    var env = false
+    var state = false
+    var log = false
+}
+
+extension Layer {
+    var facts: LayerFacts {
+        switch self {
+        case .array: LayerFacts(traversable: true, alternative: true, zip: true)
+        case .optional: LayerFacts(traversable: true, alternative: true, zip: true, error: true)
+        case .result: LayerFacts(traversable: true, alternative: true, bifunctor: true, zip: true, error: true)
+        case .either: LayerFacts(traversable: true, alternative: true, bifunctor: true, zip: true, error: true)
+        case .nonEmpty: LayerFacts(traversable: true, zip: true)
+        case .validation: LayerFacts(traversable: true, alternative: true, bifunctor: true, zip: true, error: true)
+        case .writer: LayerFacts(traversable: true, zip: true, log: true)
+        case .reader: LayerFacts(zip: true, env: true)
+        case .stateful: LayerFacts(zip: true, state: true)
+        case .publisher: LayerFacts(alternative: true, bifunctor: true, zip: true, error: true)
+        case .asyncStream: LayerFacts(zip: true)
+        }
+    }
+
+    var isStream: Bool { self == .publisher || self == .asyncStream }
+
+    /// Where the base type's API lives, for `--check`.
+    var sourceFolders: [String] {
+        let folder = switch self {
+        case .publisher: "Combine"
+        case .asyncStream: "ModernConcurrency"
+        default: name
+        }
+        let modules = isCore ? ["CoreFP", "CoreFPOperators"] : ["DataStructure", "DataStructureOperators"]
+        return modules.map { "Sources/\($0)/\(folder)" }
+    }
+}
+
+enum Capability: String, CaseIterable {
+    case running = "Running"
+    case monadTrans = "MonadTrans"
+    case mfunctor = "MFunctor"
+    case monadReader = "MonadReader"
+    case monadState = "MonadState"
+    case monadWriter = "MonadWriter"
+    case monadError = "MonadError"
+    case bifunctor = "Bifunctor"
+    case alternative = "Alternative"
+    case traversable = "Traversable"
+    case zip = "Zip"
+
+    /// The members the capability adds, under the naming standard.
+    var members: String {
+        switch self {
+        case .running: "closure `init`, `run` (`eval`, `exec` for state)"
+        case .monadTrans: "`liftOuter`, `liftInner`"
+        case .mfunctor: "`hoist`"
+        case .monadReader: "`ask`, `asks`, `local`, `contramap`"
+        case .monadState: "`get`, `gets`, `put`, `modify`, `state`"
+        case .monadWriter: "`tell`, `listen`, `censor`"
+        case .monadError: "`throwError`, `catchError`, `mapError` (`mapLeft` for `Either`)"
+        case .bifunctor: "`bimap`"
+        case .alternative: "`<|>` / `alt`, `empty`"
+        case .traversable: "`traverse`, `sequence`, `foldMap`"
+        case .zip: "`zip`, `zipWith`"
+        }
+    }
+
+    /// The composition rule, as it reads in the report.
+    var rule: String {
+        switch self {
+        case .running: "outer is Reader, Stateful or Writer"
+        case .monadTrans: "every stack"
+        case .mfunctor: "every stack"
+        case .monadReader: "outer is Reader"
+        case .monadState: "outer is Stateful"
+        case .monadWriter: "Writer in either position, and the stack is a monad"
+        case .monadError: "inner carries an error, and the stack is a monad"
+        case .bifunctor: "inner is a bifunctor"
+        case .alternative: "inner is Alternative and the stack is a monad (or outer is Reader / Stateful); or outer is Alternative (Compose)"
+        case .traversable: "both layers are traversable"
+        case .zip: "the stack is applicative"
+        }
+    }
+}
+
+enum Verdict {
+    /// The template emits it.
+    case emitted
+    /// The rule says it composes, the template doesn't emit it yet.
+    case missing
+    /// It doesn't compose for this stack.
+    case notApplicable
+    /// A stream layer: tracked in ReactiveConcurrency#43.
+    case deferred
+
+    var symbol: String {
+        switch self {
+        case .emitted: "✓"
+        case .missing: "✗"
+        case .notApplicable: "·"
+        case .deferred: "→RC"
+        }
+    }
+}
+
+extension Stack {
+    /// Whether `capability`'s rule says it composes for this stack.
+    func composes(_ capability: Capability) -> Bool {
+        let (o, i) = (outer.facts, inner.facts)
+        switch capability {
+        case .running: return [.reader, .stateful, .writer].contains(outer)
+        case .monadTrans,
+             .mfunctor: return true
+        case .monadReader: return outer == .reader
+        case .monadState: return outer == .stateful
+        case .monadWriter: return (outer == .writer || inner == .writer) && kind == .monad
+        case .monadError: return i.error && kind == .monad
+        case .bifunctor: return i.bifunctor
+        case .alternative:
+            let viaInner = i.alternative && (kind == .monad || outer == .reader || outer == .stateful)
+            let viaOuter = o.alternative && !(outer == .reader || outer == .stateful)
+            return viaInner || viaOuter
+        case .traversable: return o.traversable && i.traversable
+        case .zip: return kind != .functor
+        }
+    }
+
+    /// What the templates emit today.
+    func implements(_ capability: Capability) -> Bool {
+        switch capability {
+        case .running: outer == .reader
+        default: false
+        }
+    }
+
+    func verdict(_ capability: Capability) -> Verdict {
+        if implements(capability) { return .emitted }
+        if outer.isStream || inner.isStream { return .deferred }
+        return composes(capability) ? .missing : .notApplicable
+    }
+}
+
+// MARK: - Coverage report
+
+func coverageReport() -> String {
+    let capabilities = Capability.allCases
+    var lines = [
+        "# Transformer capability coverage",
+        "",
+        "Generated by `Scripts/GenerateTransformers.swift`; do not edit. Regenerate with",
+        "`swift Scripts/GenerateTransformers.swift` from the package root. See #127.",
+        "",
+        "✓ emitted · ✗ the rule says it composes, not emitted yet · `·` doesn't compose · →RC stream layer,",
+        "tracked in ReactiveConcurrency#43.",
+        "",
+        "## Totals",
+        ""
+    ]
+    for capability in capabilities {
+        let verdicts = inventory.map { $0.verdict(capability) }
+        let count: (Verdict) -> Int = { v in verdicts.filter { $0.symbol == v.symbol }.count }
+        lines.append("- **\(capability.rawValue)**: \(count(.emitted)) emitted, \(count(.missing)) missing, "
+            + "\(count(.notApplicable)) not applicable, \(count(.deferred)) deferred")
+    }
+    lines += ["", "## Rules", ""]
+    for capability in capabilities {
+        lines.append("- **\(capability.rawValue)** (\(capability.members)): \(capability.rule).")
+    }
+    lines += ["", "## Stacks", "", "| Stack | " + capabilities.map(\.rawValue).joined(separator: " | ") + " |"]
+    lines.append("|---|" + capabilities.map { _ in "---" }.joined(separator: "|") + "|")
+    for stack in inventory.sorted(by: { $0.name < $1.name }) {
+        lines.append("| `\(stack.name)` | " + capabilities.map { stack.verdict($0).symbol }.joined(separator: " | ") + " |")
+    }
+    return lines.joined(separator: "\n") + "\n"
+}
+
+// MARK: - Check (`--check`)
+
+/// API that witnesses a layer fact. A fact the table claims must be witnessed in the layer's folders; a
+/// witness found for a fact the table denies is drift too.
+let witnesses: [(fact: String, pattern: String, value: (LayerFacts) -> Bool)] = [
+    ("traversable", #"func traverse\b"#, \.traversable),
+    ("alternative", #"func <\|> "#, \.alternative),
+    ("bifunctor", #"func bimap\b"#, \.bifunctor),
+    ("zip", #"func zip\b"#, \.zip),
+    ("env", #"static var ask\b"#, \.env),
+    ("state", #"static var get\b"#, \.state),
+    ("log", #"static func tell\b"#, \.log)
+]
+
+/// Names the naming standard replaces. A match is a violation unless it is listed in `pendingRenames`.
+let forbiddenNames: [(layer: Layer, pattern: String, standard: String)] = [
+    (.result, #"func mapLeft\b"#, "mapError"),
+    (.validation, #"func mapFailure\b"#, "mapError")
+]
+
+/// Known violations, fixed in #127 step 3. Listing one that's already fixed fails the check too.
+let pendingRenames: Set<String> = ["Result.mapLeft", "Validation.mapFailure"]
+
+func sources(in folders: [String]) -> String {
+    folders.flatMap { folder -> [String] in
+        let url = root.appendingPathComponent(folder)
+        guard let files = fileManager.enumerator(at: url, includingPropertiesForKeys: nil) else { return [] }
+        return files.compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" }
+            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }.joined(separator: "\n")
+}
+
+func matches(_ pattern: String, in text: String) -> Bool {
+    text.range(of: pattern, options: .regularExpression) != nil
+}
+
+func checkCapabilities() -> [String] {
+    var problems: [String] = []
+    for layer in Layer.allCases {
+        let text = sources(in: layer.sourceFolders)
+        for witness in witnesses {
+            let claimed = witness.value(layer.facts)
+            let found = matches(witness.pattern, in: text)
+            if claimed, !found {
+                problems.append("\(layer.name): the table claims \(witness.fact), but no `\(witness.pattern)` in \(layer.sourceFolders)")
+            }
+            if !claimed, found {
+                problems.append("\(layer.name): `\(witness.pattern)` exists, but the table doesn't claim \(witness.fact)")
+            }
+        }
+    }
+    var stillPending: Set<String> = []
+    for rule in forbiddenNames {
+        let name = "\(rule.layer.name).\(rule.pattern.replacingOccurrences(of: #"func "#, with: "").replacingOccurrences(of: #"\b"#, with: ""))"
+        guard matches(rule.pattern, in: sources(in: rule.layer.sourceFolders)) else { continue }
+        if pendingRenames.contains(name) {
+            stillPending.insert(name)
+        } else {
+            problems.append("\(name) breaks the naming standard: use `\(rule.standard)`")
+        }
+    }
+    for name in pendingRenames.subtracting(stillPending) {
+        problems.append("\(name) is listed in pendingRenames but no longer exists: remove it from the list")
+    }
+    return problems
+}
+
 // MARK: - Main
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 let fileManager = FileManager.default
+
+if CommandLine.arguments.contains("--check") {
+    let problems = checkCapabilities()
+    guard problems.isEmpty else {
+        FileHandle.standardError.write(Data((problems.map { "error: \($0)" }.joined(separator: "\n") + "\n").utf8))
+        exit(1)
+    }
+    print("Capability table matches the base types.")
+    exit(0)
+}
 
 func generatedDirectory(_ module: String) -> URL {
     root.appendingPathComponent("Sources/\(module)/Transformer/Generated", isDirectory: true)
@@ -978,4 +1248,5 @@ for stack in inventory {
     try operatorFile(stack).write(to: operatorURL, atomically: true, encoding: .utf8)
 }
 
-print("Generated \(inventory.count) transformer stacks.")
+try coverageReport().write(to: root.appendingPathComponent("docs/transformer-coverage.md"), atomically: true, encoding: .utf8)
+print("Generated \(inventory.count) transformer stacks and docs/transformer-coverage.md.")
