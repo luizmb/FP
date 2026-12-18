@@ -7,7 +7,7 @@ extension Dictionary: Semigroup {
 
     /// Merges into one accumulator in place (right-biased, like ``combine(_:_:)``). The
     /// default left fold builds a new dictionary per `merging`, copying the accumulator.
-    public static func sconcat(_ first: [Key: Value], _ rest: [[Key: Value]]) -> [Key: Value] {
+    public static func sconcat(_ first: [Key: Value], _ rest: ArraySlice<[Key: Value]>) -> [Key: Value] {
         rest.reduce(into: first) { $0.merge($1, uniquingKeysWith: withArg(\.1)(id)) }
     }
 }

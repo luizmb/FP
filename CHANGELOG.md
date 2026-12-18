@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **`Semigroup.sconcat` takes the tail as `ArraySlice<Self>`** (was `[Self]`), so the default
+  `Monoid.mconcat` hands `values.dropFirst()` to `sconcat` without copying the tail. The free
+  `sconcat(_:_:)` still takes an array. A conformer that overrides `sconcat` must change its
+  signature: an override still written with `[Self]` compiles, but becomes an unrelated static
+  method, and the default left fold silently takes its place. (#123)
+
 ### Performance
 - **Traversal reads build no intermediate arrays.** Every `Traversal` and `IndexedTraversal`
   carries a fold primitive, `forEach`, which composition nests, so a chain visits its leaves in one

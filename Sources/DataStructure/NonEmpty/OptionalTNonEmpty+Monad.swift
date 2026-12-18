@@ -11,7 +11,7 @@ extension Optional {
         flatMap { ne in
             let results = ne.toArray.compactMap(fn)
             guard let first = results.first else { return nil }
-            return NonEmpty.sconcat(first, Array(results.dropFirst()))
+            return NonEmpty.sconcat(first, results.dropFirst())
         }
     }
 

@@ -100,10 +100,10 @@ public extension NonEmpty {
         switch headResult {
         case let .success(b):
             guard let firstError = errors.first else { return .success(NonEmpty<B>(head: b, tail: values)) }
-            return .failure(E.sconcat(firstError, Array(errors.dropFirst())))
+            return .failure(E.sconcat(firstError, errors.dropFirst()))
 
         case let .failure(e):
-            return .failure(E.sconcat(e, errors))
+            return .failure(E.sconcat(e, errors[...]))
         }
     }
 

@@ -56,12 +56,12 @@ public protocol Semigroup: Sendable {
     /// Because this is a protocol *requirement* (not an extension-only method), overrides are
     /// dispatched dynamically — so a generic caller, the free ``sconcat(_:_:)`` function, and
     /// the default ``Monoid/mconcat(_:)`` all pick up a type's override.
-    static func sconcat(_ first: Self, _ rest: [Self]) -> Self
+    static func sconcat(_ first: Self, _ rest: ArraySlice<Self>) -> Self
 }
 
 public extension Semigroup {
     /// Default `sconcat`: left fold via ``combine(_:_:)``. O(n) calls to `combine`.
-    static func sconcat(_ first: Self, _ rest: [Self]) -> Self {
+    static func sconcat(_ first: Self, _ rest: ArraySlice<Self>) -> Self {
         rest.reduce(first, combine)
     }
 }

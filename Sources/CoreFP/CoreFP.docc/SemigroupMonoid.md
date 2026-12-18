@@ -30,7 +30,7 @@ leaves any value unchanged when combined with it on either side.
 ```swift
 protocol Semigroup: Sendable {
     static func combine(_ lhs: Self, _ rhs: Self) -> Self
-    static func sconcat(_ first: Self, _ rest: [Self]) -> Self   // customization point, has a default
+    static func sconcat(_ first: Self, _ rest: ArraySlice<Self>) -> Self   // customization point, has a default
 }
 
 protocol Monoid: Semigroup {

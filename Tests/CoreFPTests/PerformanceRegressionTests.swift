@@ -47,13 +47,13 @@ struct PerformanceRegressionTests {
 
     @Test func setSconcatMatchesPairwiseUnion() {
         let sets: [Set<Int>] = [[1, 2], [2, 3], [4]]
-        #expect(Set.sconcat([0], sets) == sets.reduce([0], Set.combine))
+        #expect(Set.sconcat([0], sets[...]) == sets.reduce([0], Set.combine))
     }
 
     @Test func dictionarySconcatIsRightBiasedLikeCombine() {
         let dicts: [[String: Int]] = [["a": 1, "b": 1], ["b": 2], ["c": 3]]
         let expected = dicts.reduce(["a": 0], [String: Int].combine)
-        #expect([String: Int].sconcat(["a": 0], dicts) == expected)
+        #expect([String: Int].sconcat(["a": 0], dicts[...]) == expected)
         #expect(expected == ["a": 1, "b": 2, "c": 3])
     }
 

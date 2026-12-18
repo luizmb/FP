@@ -7,7 +7,7 @@ extension Array: Semigroup {
     /// Pre-sized single-pass fold — one allocation, each element copied once. The default left
     /// fold would rebuild a growing array on every `combine` (O(n²) for `Array`); even a plain
     /// append loop reallocates as it grows. Summing `count` is O(1) per sub-array.
-    public static func sconcat(_ first: [Element], _ rest: [[Element]]) -> [Element] {
+    public static func sconcat(_ first: [Element], _ rest: ArraySlice<[Element]>) -> [Element] {
         var result = first
         result.reserveCapacity(rest.reduce(into: first.count) { $0 += $1.count })
         for next in rest {
