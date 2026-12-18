@@ -226,7 +226,8 @@ private struct ApplyOpticsConfig {
         if raw.contains("all") { return .all }
         let prisms = raw.contains("prisms")
         let cases = raw.contains("cases")
-        guard prisms || cases else { return .all }
-        return PrismsEmitFlags(prisms: prisms, cases: cases)
+        let match = raw.contains("match")
+        guard prisms || cases || match else { return .all }
+        return PrismsEmitFlags(prisms: prisms, cases: cases, match: match)
     }
 }

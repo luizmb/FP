@@ -404,3 +404,95 @@ struct PrismsZeroCopyTests {
         #expect(feed.posts?.first == 99)
     }
 }
+
+// MARK: - match
+
+@Prisms
+fileprivate enum Keyworded {
+    case `default`
+    case `return`(Int)
+}
+
+@Prisms
+fileprivate enum Generic<Value> {
+    case some(Value)
+    case pair(Value, Value)
+    case nothing
+}
+
+@Prisms(.match)
+fileprivate enum OnlyMatch {
+    case a
+    case b(String)
+}
+
+private func describe(_ shape: Shape) -> String {
+    shape.match(
+        circle: { "circle \($0)" },
+        rectangle: { "rectangle \($0)x\($1)" },
+        empty: { "empty" }
+    )
+}
+
+@Suite("@Prisms — match")
+struct PrismsMatchTests {
+    @Test func picksTheCaseAndPassesItsPayload() {
+        #expect(describe(.circle(2)) == "circle 2.0")
+        #expect(describe(.rectangle(1, 3)) == "rectangle 1.0x3.0")
+        #expect(describe(.empty) == "empty")
+    }
+
+    @Test func labelledPayloadsArriveUnlabelled() {
+        let sum = Box.labeled(x: 2, y: 5).match(wrapped: { $0.count }, labeled: { $0 + $1 })
+        #expect(sum == 7)
+    }
+
+    @Test func keywordCaseNames() {
+        #expect(Keyworded.return(4).match(default: { 0 }, return: { $0 * 10 }) == 40)
+        #expect(Keyworded.default.match(default: { 1 }, return: { $0 }) == 1)
+    }
+
+    @Test func genericEnum() {
+        let value: Generic<String> = .pair("a", "b")
+        #expect(value.match(some: { $0 }, pair: { $0 + $1 }, nothing: { "" }) == "ab")
+    }
+
+    @Test func nestedEnum() {
+        let name = Reducer.Action.setName("x").match(increment: { "+" }, setName: { $0 }, reset: { "0" })
+        #expect(name == "x")
+    }
+
+    @Test func matchOnlySlice() {
+        #expect(OnlyMatch.b("hi").match(a: { "" }, b: { $0 }) == "hi")
+    }
+}
+
+@Suite("@Prisms — match expansion")
+struct PrismsMatchExpansionTests {
+    // A fixture can't show that leaving a case out fails to compile; the generated signature can:
+    // every case is a required parameter, so a call without it is a "missing argument" error.
+    @Test func everyCaseIsARequiredParameter() {
+        let expanded = expand("""
+        @Prisms(.match)
+        public enum Route {
+            case home
+            case episode(id: Int)
+            case search(String, page: Int)
+        }
+        """)
+        #expect(expanded.diagnostics.isEmpty)
+        #expect(expanded.source.contains(
+            "public func match<R>(`home`: () -> R, `episode`: (Int) -> R, `search`: (String, Int) -> R) -> R"
+        ))
+        #expect(expanded.source.contains("case let .`search`(v0, v1):"))
+        #expect(!expanded.source.contains(";"))
+    }
+
+    @Test func notEmittedForAnEnumWithoutCases() {
+        let expanded = expand("""
+        @Prisms(.match)
+        enum Never2 {}
+        """)
+        #expect(!expanded.source.contains("func match"))
+    }
+}

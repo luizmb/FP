@@ -1713,11 +1713,12 @@ Properties whose declared visibility is *lower* than the struct's are excluded f
 
 #### `@Prisms` — enum prisms
 
-`@Prisms` generates three things for the annotated enum:
+`@Prisms` generates four things for the annotated enum:
 
 1. A `Prisms` struct + `static var prism` accessor holding a typed `Prism` for each case, plus `Prismatic` conformance (unlocks composable `\.case` key paths).
 2. One plain per-case property per case (`shape.circle`, `shape.rectangle`, …), typed `AssociatedValue?` — `nil` unless `self` is that case. Each delegates to the `Prism` from (1), so there's no duplicated pattern-matching logic.
 3. A nested `enum Cases: CaseMatchable` (which inherits `CaseIterable`) whose cases mirror the case *names* of the original enum (no associated values), plus a `func is(_:) -> Bool` predicate.
+4. A `match` function with one closure per case, labelled by the case name. It works like a `switch` you can pass around: leave a case out and the code doesn't compile, so adding a case to the enum points you at every place that has to handle it.
 
 ```swift
 @Prisms
@@ -1769,6 +1770,9 @@ public enum Figure {
         public func matches(_ value: Figure) -> Bool { /* switch */ }
     }
     public func `is`(_ c: Cases) -> Bool { c.matches(self) }
+    public func match<R>(`circle`: (Double) -> R, `rectangle`: (Double, Double) -> R, `empty`: () -> R) -> R {
+        /* switch */
+    }
 }
 ```
 
@@ -1791,6 +1795,13 @@ Figure.prism.circle.over({ $0 * 2 })(s)    // Figure.circle(6.28)
 s.is(.circle)                               // true
 s.is(.rectangle)                            // false
 Figure.Cases.allCases                        // [.circle, .rectangle, .empty]
+
+// One closure per case; forget one and it doesn't compile:
+s.match(
+    circle: { "circle of radius \($0)" },
+    rectangle: { "\($0) by \($1) rectangle" },
+    empty: { "nothing" }
+)                                            // "circle of radius 3.14"
 ```
 
 **Slicing the output**
@@ -1799,6 +1810,7 @@ Use `PrismsOptions` to opt out of pieces you don't need:
 
 ```swift
 @Prisms(.cases) enum OnlyCases { case a }         // only the `Cases` enum + is(_:)
+@Prisms(.match) enum OnlyMatch { case a }         // only match(a:)
 @Prisms(.prisms) enum OnlyPrisms { case a(Int) }  // only the `Prisms` struct + `static prism` + per-case properties + Prismatic
 ```
 
