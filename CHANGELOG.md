@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the `ReaderT` stacks use. (#124)
 
 ### Added
+- **`@Prisms` generates `match(caseA:caseB:…)`**, an exhaustive fold with one closure per case,
+  labelled by the case name and taking the case's payload. Leaving a case out is a "missing
+  argument" compile error, the same guarantee as `switch`. New `PrismsOptions.match` slice, part of
+  `.all`.
 - **`Convert<A, B, E>`**, a fallible conversion `A -> Result<B, E>`, is a typealias of
   `ReaderTResult<A, E, B>`, so it has the whole `ReaderTResult` surface. It replaces NetworkTools'
   own `Convert` struct. (#124)

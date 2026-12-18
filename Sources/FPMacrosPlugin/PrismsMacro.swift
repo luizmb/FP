@@ -8,8 +8,9 @@ import SwiftSyntaxMacros
 struct PrismsEmitFlags {
     var prisms: Bool
     var cases: Bool
+    var match: Bool
 
-    static var all: PrismsEmitFlags { PrismsEmitFlags(prisms: true, cases: true) }
+    static var all: PrismsEmitFlags { PrismsEmitFlags(prisms: true, cases: true, match: true) }
 
     var emitsPrismStruct: Bool { prisms }
 }
@@ -30,7 +31,8 @@ private func parseOptions(from node: AttributeSyntax) -> PrismsEmitFlags {
 
     return PrismsEmitFlags(
         prisms: names.contains("prisms"),
-        cases: names.contains("cases")
+        cases: names.contains("cases"),
+        match: names.contains("match")
     )
 }
 
@@ -151,6 +153,10 @@ func generatePrismMembers(
     if flags.cases {
         members.append(makeCasesEnum(enumName: enumName, access: access, cases: cases))
         members.append(makeIsFunc(access: access, hasCases: !cases.isEmpty))
+    }
+
+    if flags.match, !cases.isEmpty {
+        members.append(makeMatchFunc(access: access, cases: cases))
     }
 
     return members
@@ -284,6 +290,34 @@ private func makeIsFunc(access: String, hasCases: Bool) -> DeclSyntax {
         return DeclSyntax(stringLiteral: "\(prefix)func `is`(_ c: Cases) -> Bool { false }")
     }
     return DeclSyntax(stringLiteral: "\(prefix)func `is`(_ c: Cases) -> Bool { c.matches(self) }")
+}
+
+/// `match(caseA:caseB:…)`: an exhaustive fold with one closure per case, labelled by the case name.
+/// Forgetting a case is a "missing argument" compile error, the same guarantee `switch` gives. The
+/// body is a plain `switch`, so it needs nothing beyond the language. Names are always backticked, so
+/// a case named after a keyword (`` case `default` ``) still works as a label and as a local name.
+private func makeMatchFunc(access: String, cases: [CaseInfo]) -> DeclSyntax {
+    let prefix = accessPrefix(access)
+    let parameters = cases
+        .map { info in
+            let types = info.params.map(\.type).joined(separator: ", ")
+            return "`\(bareName(info.name))`: (\(types)) -> R"
+        }
+        .joined(separator: ", ")
+    let clauses = cases
+        .map { info in
+            let name = bareName(info.name)
+            guard !info.params.isEmpty else { return "case .`\(name)`: `\(name)`()" }
+            let values = (0..<info.params.count).map { "v\($0)" }.joined(separator: ", ")
+            return "case let .`\(name)`(\(values)): `\(name)`(\(values))"
+        }
+        .joined(separator: "\n")
+    return DeclSyntax(stringLiteral: "\(prefix)func match<R>(\(parameters)) -> R {\nswitch self {\n\(clauses)\n}\n}")
+}
+
+/// A case name without the backticks it may have been declared with.
+private func bareName(_ name: String) -> String {
+    name.filter { $0 != "`" }
 }
 
 private func makeCasesEnum(enumName: String, access: String, cases: [CaseInfo]) -> DeclSyntax {

@@ -101,7 +101,8 @@ Applied to an enum, `@Prisms` generates:
 - a nested `Prisms: Sendable` struct with one computed `Prism<Host, Payload>` member per case, plus a computed `static var prism` (works for generic enums and enums nested in a generic type),
 - `Prismatic` conformance, which unlocks `Prism(\.caseName)` — composable case key paths,
 - one plain property per case (`value.caseName`), typed `Payload?`, delegating to the `Prism` above,
-- a nested `Cases: CoreFP.CaseMatchable` enum mirroring the case *names* (no payloads), plus `value.is(.caseName)`.
+- a nested `Cases: CoreFP.CaseMatchable` enum mirroring the case *names* (no payloads), plus `value.is(.caseName)`,
+- `value.match(caseA:caseB:…)`, an exhaustive fold: one closure per case, labelled by the case name. Leaving a case out is a "missing argument" compile error, the guarantee `switch` gives, so every call site breaks when a case is added.
 
 **Before:**
 
@@ -161,6 +162,13 @@ public enum Shape {
         }
     }
     public func `is`(_ c: Cases) -> Bool { c.matches(self) }
+    public func match<R>(`circle`: (Double) -> R, `rectangle`: (Double, Double) -> R, `empty`: () -> R) -> R {
+        switch self {
+        case let .`circle`(v0): `circle`(v0)
+        case let .`rectangle`(v0, v1): `rectangle`(v0, v1)
+        case .`empty`: `empty`()
+        }
+    }
 }
 extension Shape: Prismatic {}
 ```
@@ -173,9 +181,10 @@ Prism(\.circle).preview(s)             // Optional(3.14) — via the case key pa
 s.circle                               // Optional(3.14) — via the plain per-case property
 s.is(.circle)                          // true
 Shape.Cases.allCases                   // [.circle, .rectangle, .empty]
+s.match(circle: { "r=\($0)" }, rectangle: { "\($0)x\($1)" }, empty: { "∅" })   // "r=3.14"
 ```
 
-**Slicing:** `@Prisms(.all)` (default), `@Prisms(.prisms)` (prisms + per-case properties + `Prismatic` only), `@Prisms(.cases)` (`Cases` + `is(_:)` only).
+**Slicing:** `@Prisms(.all)` (default), `@Prisms(.prisms)` (prisms + per-case properties + `Prismatic` only), `@Prisms(.cases)` (`Cases` + `is(_:)` only), `@Prisms(.match)` (`match` only).
 
 **When to reach for it:** any enum you inspect or transform by case — Redux/SwiftRex `Action` enums are the primary use case, mirroring `@Lenses` on the sibling `State`.
 
@@ -424,7 +433,7 @@ let total = repo.count()                         // 1
 | Macro | Attaches to | Attachment kind(s) | Generates | Replaces manual boilerplate for |
 |---|---|---|---|---|
 | `@Lenses` | `struct` | `member` + `extension` | memberwise init, `Lenses` struct + `static lens`, `with(...)`, `Sendable` conformance | hand-written `Lens` per property + copy-with-overrides method |
-| `@Prisms` | `enum` | `member` + `extension` | `Prisms` struct + `static prism`, per-case properties, `Prismatic` conformance, `Cases` enum, `is(_:)` | hand-written `Prism` per case + case-name predicate boilerplate |
+| `@Prisms` | `enum` | `member` + `extension` | `Prisms` struct + `static prism`, per-case properties, `Prismatic` conformance, `Cases` enum, `is(_:)`, exhaustive `match` | hand-written `Prism` per case + case-name predicate boilerplate |
 | `@ApplyOptics` | `struct` or `enum` | `member` + `extension` + `memberAttribute` | `@Lenses`/`@Prisms` output, recursively | annotating every type of a state tree by hand |
 | `@Iso` | `struct` | `member` | `static var iso: Iso<Self, Representation>` | hand-written `get`/`reverseGet` pair for a field tuple or DTO bridge |
 | `@DeriveMonoid` | `struct` (all fields `Monoid`) | `extension` | `Monoid` conformance (`combine`, `identity`) | hand-written field-wise `combine`/`identity` |
