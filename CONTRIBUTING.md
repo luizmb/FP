@@ -102,6 +102,23 @@ CoreFP types, otherwise in `DataStructure`; operators in the matching operator m
   …), constrained by the inner-shape protocol (`extension Reader where Output: ArrayLike`). The
   inner-shape protocols (`Sources/*/Transformer/InnerShape.swift`) have one conformer each and only
   identity requirements, so lifting never copies.
+- Reader-outer stacks also get a closure `init(_:)`, `run(_:)`, `callAsFunction(_:)` and `contramap(_:)`
+  (with a curried static form).
+
+**Capabilities.** Beyond that shared surface, which members a stack gets is decided by rules, not by
+memory. In the generator, every `Layer` states its `facts` (traversable, Alternative, bifunctor,
+carries an error, environment, state, log) and every `Capability` (Running, MonadTrans, MFunctor,
+MonadReader / State / Writer / Error, Bifunctor, Alternative, Traversable, Zip) has one composition
+rule, the Haskell instance it mirrors. Each run writes `docs/transformer-coverage.md`: per stack and
+capability, emitted (✓), composes but not emitted yet (✗), doesn't compose (·), or a stream layer
+handled in ReactiveConcurrency (→RC). To add a capability's members, write the template, mark it in
+`Stack.implements`, and regenerate.
+
+`swift Scripts/GenerateTransformers.swift --check` keeps the table honest: every fact the table
+claims must be witnessed by the base type's API (`traverse`, `<|>`, `bimap`, `zip`, `ask`, `get`,
+`tell`), every witness found must be claimed, and base types must use the standard names (known
+exceptions live in `pendingRenames` until they're fixed). CI runs the check, and fails when the
+generated output (stacks or coverage report) is stale.
 
 **Adding a stack**: add one `Stack(.outer, .inner, kind)` line to `inventory` in
 `Scripts/GenerateTransformers.swift` and run the script. `kind` is `.monad` (lawful monad),

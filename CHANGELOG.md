@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the `ReaderT` stacks use. (#124)
 
 ### Added
+- **Transformer capability table** in the generator: per-layer facts and one composition rule per
+  capability (Running, MonadTrans, MFunctor, MonadReader / State / Writer / Error, Bifunctor,
+  Alternative, Traversable, Zip) derive what each stack should have. `docs/transformer-coverage.md`
+  lists every stack's coverage, and CI checks that the generated output is current and that the
+  table and naming standard match the base types. No new members yet. (#127)
 - **`@Prisms` generates `match(caseA:caseB:…)`**, an exhaustive fold with one closure per case,
   labelled by the case name and taking the case's payload. Leaving a case out is a "missing
   argument" compile error, the same guarantee as `switch`. New `PrismsOptions.match` slice, part of

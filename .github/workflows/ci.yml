@@ -46,6 +46,20 @@ jobs:
       - name: Lint
         run: mint run swiftlint lint --strict
 
+      - name: Generated transformers are current
+        # The stacks and docs/transformer-coverage.md come from the generator: a template change
+        # must ship with its regenerated output.
+        run: |
+          swift Scripts/GenerateTransformers.swift
+          if [ -n "$(git status --porcelain -- Sources docs/transformer-coverage.md)" ]; then
+            git status --porcelain -- Sources docs/transformer-coverage.md
+            echo "::error::Generated transformer output is stale: run swift Scripts/GenerateTransformers.swift and commit"
+            exit 1
+          fi
+
+      - name: Capability table matches the base types
+        run: swift Scripts/GenerateTransformers.swift --check
+
       - name: Build
         run: swift build 2>&1
 
