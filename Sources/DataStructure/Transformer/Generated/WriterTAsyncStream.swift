@@ -44,6 +44,26 @@ public struct WriterTAsyncStream<W: Monoid, A>: TransformerStack {
 @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
 extension WriterTAsyncStream: Sendable where A: Sendable {}
 
+// MARK: - Running
+
+@available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
+public extension WriterTAsyncStream {
+    /// Pairs an inner layer with its log.
+    /// - Parameters:
+    ///   - value: The inner layer.
+    ///   - log: The accumulated log.
+    init(_ value: I, log: W) {
+        self.init(Writer(value, log))
+    }
+
+    /// The inner layer and the log.
+    /// runWriterT :: WriterT w m a -> m (a, w)
+    /// - Returns: The inner layer and the log.
+    func run() -> (value: I, log: W) {
+        (rawValue.value, rawValue.log)
+    }
+}
+
 // MARK: - Functor
 
 @available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)

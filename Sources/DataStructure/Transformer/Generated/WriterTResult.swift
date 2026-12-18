@@ -42,6 +42,25 @@ public struct WriterTResult<W: Monoid, E: Error, A>: MonadT {
 
 extension WriterTResult: Sendable where A: Sendable {}
 
+// MARK: - Running
+
+public extension WriterTResult {
+    /// Pairs an inner layer with its log.
+    /// - Parameters:
+    ///   - value: The inner layer.
+    ///   - log: The accumulated log.
+    init(_ value: I, log: W) {
+        self.init(Writer(value, log))
+    }
+
+    /// The inner layer and the log.
+    /// runWriterT :: WriterT w m a -> m (a, w)
+    /// - Returns: The inner layer and the log.
+    func run() -> (value: I, log: W) {
+        (rawValue.value, rawValue.log)
+    }
+}
+
 // MARK: - Functor
 
 public extension WriterTResult where A: Sendable {
@@ -170,6 +189,26 @@ public extension WriterTResult where A: Sendable {
         _ fn1: @escaping @Sendable (A0) -> WriterTResult<W, E, A>
     ) -> @Sendable (A0) -> WriterTResult<W, E, B> {
         { fn1($0).flatMap(fn2) }
+    }
+}
+
+// MARK: - Lifting one layer
+
+public extension WriterTResult where A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Writer<W, A>) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(.pure(inner))
     }
 }
 

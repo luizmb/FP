@@ -103,7 +103,11 @@ CoreFP types, otherwise in `DataStructure`; operators in the matching operator m
   inner-shape protocols (`Sources/*/Transformer/InnerShape.swift`) have one conformer each and only
   identity requirements, so lifting never copies.
 - Reader-outer stacks also get a closure `init(_:)`, `run(_:)`, `callAsFunction(_:)` and `contramap(_:)`
-  (with a curried static form).
+  (with a curried static form). Stateful-outer stacks get a closure `init(_:)`, `run(_:)` (value and
+  final state), `eval(_:)` and `exec(_:)`; Writer-outer stacks get `init(_:log:)` and `run()`.
+- Every stack without a stream layer gets static `liftOuter(_:)` (the outer layer around a value, the
+  inner filled with `pure`) and `liftInner(_:)` (the inner layer, the outer filled with `pure`):
+  Haskell's `lift`, named by the layer it takes.
 
 **Capabilities.** Beyond that shared surface, which members a stack gets is decided by rules, not by
 memory. In the generator, every `Layer` states its `facts` (traversable, Alternative, bifunctor,

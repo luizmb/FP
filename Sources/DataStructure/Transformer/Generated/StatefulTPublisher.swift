@@ -46,6 +46,43 @@
     @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
     extension StatefulTPublisher: Sendable {}
 
+    // MARK: - Running
+
+    @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+    public extension StatefulTPublisher {
+        /// Wraps a state-threading function.
+        /// - Parameter fn: Computes the inner layer, updating the state in place.
+        init(_ fn: @escaping @Sendable (inout S) -> I) {
+            self.init(Stateful(fn))
+        }
+
+        /// Runs the stack from an initial state.
+        /// runStateT :: StateT s m a -> s -> m (a, s)
+        /// - Parameter initial: The initial state.
+        /// - Returns: The inner layer and the final state.
+        func run(_ initial: S) -> (value: I, state: S) {
+            var state = initial
+            let value = rawValue.run(&state)
+            return (value, state)
+        }
+
+        /// Runs the stack from an initial state, keeping only the inner layer.
+        /// evalStateT :: StateT s m a -> s -> m a
+        /// - Parameter initial: The initial state.
+        /// - Returns: The inner layer.
+        func eval(_ initial: S) -> I {
+            run(initial).value
+        }
+
+        /// Runs the stack from an initial state, keeping only the final state.
+        /// execStateT :: StateT s m a -> s -> m s
+        /// - Parameter initial: The initial state.
+        /// - Returns: The final state.
+        func exec(_ initial: S) -> S {
+            run(initial).state
+        }
+    }
+
     // MARK: - Functor
 
     @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)

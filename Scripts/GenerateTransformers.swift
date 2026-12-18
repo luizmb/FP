@@ -562,9 +562,12 @@ func structFile(_ stack: Stack) -> String {
     }
 
     if stack.outer == .reader { parts.append(readerExtension(stack)) }
+    if stack.outer == .stateful { parts.append(statefulExtension(stack)) }
+    if stack.outer == .writer { parts.append(writerExtension(stack)) }
     parts.append(functorExtension(stack))
     if stack.kind != .functor { parts.append(applicativeExtension(stack)) }
     if stack.kind == .monad { parts.append(monadExtension(stack)) }
+    if stack.implements(.monadTrans) { parts.append(layerLiftExtension(stack)) }
     parts.append(liftExtension(stack))
 
     let imports = stack.isCore ? [] : ["CoreFP"]
@@ -616,6 +619,97 @@ func readerExtension(_ stack: Stack) -> String {
             _ fn: @escaping @Sendable (GlobalEnv) -> Env
         ) -> @Sendable (\(stack.applied("A"))) -> \(global) {
             { $0.contramap(fn) }
+        }
+    }
+    """
+}
+
+func statefulExtension(_ stack: Stack) -> String {
+    """
+    // MARK: - Running
+
+    \(availabilityPrefix(stack))public extension \(stack.name) {
+        /// Wraps a state-threading function.
+        /// - Parameter fn: Computes the inner layer, updating the state in place.
+        init(_ fn: @escaping @Sendable (inout S) -> I) {
+            self.init(Stateful(fn))
+        }
+
+        /// Runs the stack from an initial state.
+        /// runStateT :: StateT s m a -> s -> m (a, s)
+        /// - Parameter initial: The initial state.
+        /// - Returns: The inner layer and the final state.
+        func run(_ initial: S) -> (value: I, state: S) {
+            var state = initial
+            let value = rawValue.run(&state)
+            return (value, state)
+        }
+
+        /// Runs the stack from an initial state, keeping only the inner layer.
+        /// evalStateT :: StateT s m a -> s -> m a
+        /// - Parameter initial: The initial state.
+        /// - Returns: The inner layer.
+        func eval(_ initial: S) -> I {
+            run(initial).value
+        }
+
+        /// Runs the stack from an initial state, keeping only the final state.
+        /// execStateT :: StateT s m a -> s -> m s
+        /// - Parameter initial: The initial state.
+        /// - Returns: The final state.
+        func exec(_ initial: S) -> S {
+            run(initial).state
+        }
+    }
+    """
+}
+
+func writerExtension(_ stack: Stack) -> String {
+    """
+    // MARK: - Running
+
+    \(availabilityPrefix(stack))public extension \(stack.name) {
+        /// Pairs an inner layer with its log.
+        /// - Parameters:
+        ///   - value: The inner layer.
+        ///   - log: The accumulated log.
+        init(_ value: I, log: W) {
+            self.init(Writer(value, log))
+        }
+
+        /// The inner layer and the log.
+        /// runWriterT :: WriterT w m a -> m (a, w)
+        /// - Returns: The inner layer and the log.
+        func run() -> (value: I, log: W) {
+            (rawValue.value, rawValue.log)
+        }
+    }
+    """
+}
+
+/// MonadTrans in both directions: `liftOuter` takes the outer layer around a plain value (the inner layer
+/// filled with `pure`), `liftInner` takes the inner layer (the outer one filled with `pure`). Haskell's single
+/// `lift` is one or the other depending on the stack, so both are named by the layer they take.
+func layerLiftExtension(_ stack: Stack) -> String {
+    let outerAroundA = stack.outer.type(around: "A", Array(stack.contextNames.prefix(stack.outer.outerParams.count)), asInner: false)
+    return """
+    // MARK: - Lifting one layer
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+        /// lift :: m a -> t m a  (when the outer layer is the base monad)
+        /// - Parameter outer: The outer layer around a value.
+        /// - Returns: The stack.
+        static func liftOuter(_ outer: \(outerAroundA)) -> \(stack.applied("A")) {
+            \(stack.applied("A"))(outer.map { I.pure($0) })
+        }
+
+        /// Lifts the inner layer, filling the outer layer with `pure`.
+        /// lift :: m a -> t m a  (when the inner layer is the base monad)
+        /// - Parameter inner: The inner layer.
+        /// - Returns: The stack.
+        static func liftInner(_ inner: I) -> \(stack.applied("A")) {
+            \(stack.applied("A"))(.pure(inner))
         }
     }
     """
@@ -1096,7 +1190,8 @@ extension Stack {
     /// What the templates emit today.
     func implements(_ capability: Capability) -> Bool {
         switch capability {
-        case .running: outer == .reader
+        case .running: [.reader, .stateful, .writer].contains(outer)
+        case .monadTrans: !(outer.isStream || inner.isStream)
         default: false
         }
     }

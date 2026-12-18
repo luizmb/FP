@@ -43,6 +43,26 @@
         }
     }
 
+    // MARK: - Running
+
+    @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)
+    public extension WriterTPublisher {
+        /// Pairs an inner layer with its log.
+        /// - Parameters:
+        ///   - value: The inner layer.
+        ///   - log: The accumulated log.
+        init(_ value: I, log: W) {
+            self.init(Writer(value, log))
+        }
+
+        /// The inner layer and the log.
+        /// runWriterT :: WriterT w m a -> m (a, w)
+        /// - Returns: The inner layer and the log.
+        func run() -> (value: I, log: W) {
+            (rawValue.value, rawValue.log)
+        }
+    }
+
     // MARK: - Functor
 
     @available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *)

@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the `ReaderT` stacks use. (#124)
 
 ### Added
+- **Running and lifting on transformer stacks.** Stateful-outer stacks get a closure `init(_:)`,
+  `run(_:)` (value and final state), `eval(_:)` and `exec(_:)`; Writer-outer stacks get
+  `init(_:log:)` and `run()`. Every stack without a stream layer gets `liftOuter(_:)` and
+  `liftInner(_:)` (Haskell's `lift`, named by the layer it takes), with the MonadTrans laws tested.
+  (#127)
 - **Transformer capability table** in the generator: per-layer facts and one composition rule per
   capability (Running, MonadTrans, MFunctor, MonadReader / State / Writer / Error, Bifunctor,
   Alternative, Traversable, Zip) derive what each stack should have. `docs/transformer-coverage.md`

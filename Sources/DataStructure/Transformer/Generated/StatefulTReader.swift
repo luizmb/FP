@@ -42,6 +42,42 @@ public struct StatefulTReader<S, Env, A>: TransformerStack {
 
 extension StatefulTReader: Sendable {}
 
+// MARK: - Running
+
+public extension StatefulTReader {
+    /// Wraps a state-threading function.
+    /// - Parameter fn: Computes the inner layer, updating the state in place.
+    init(_ fn: @escaping @Sendable (inout S) -> I) {
+        self.init(Stateful(fn))
+    }
+
+    /// Runs the stack from an initial state.
+    /// runStateT :: StateT s m a -> s -> m (a, s)
+    /// - Parameter initial: The initial state.
+    /// - Returns: The inner layer and the final state.
+    func run(_ initial: S) -> (value: I, state: S) {
+        var state = initial
+        let value = rawValue.run(&state)
+        return (value, state)
+    }
+
+    /// Runs the stack from an initial state, keeping only the inner layer.
+    /// evalStateT :: StateT s m a -> s -> m a
+    /// - Parameter initial: The initial state.
+    /// - Returns: The inner layer.
+    func eval(_ initial: S) -> I {
+        run(initial).value
+    }
+
+    /// Runs the stack from an initial state, keeping only the final state.
+    /// execStateT :: StateT s m a -> s -> m s
+    /// - Parameter initial: The initial state.
+    /// - Returns: The final state.
+    func exec(_ initial: S) -> S {
+        run(initial).state
+    }
+}
+
 // MARK: - Functor
 
 public extension StatefulTReader where S: Sendable, Env: Sendable, A: Sendable {
@@ -120,6 +156,26 @@ public extension StatefulTReader where S: Sendable, Env: Sendable, A: Sendable {
         _ rhs: StatefulTReader<S, Env, B>
     ) -> StatefulTReader<S, Env, A> {
         StatefulTReader<S, Env, A>(seqLeftStatefulReader(rawValue, rhs.rawValue))
+    }
+}
+
+// MARK: - Lifting one layer
+
+public extension StatefulTReader where S: Sendable, Env: Sendable, A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Stateful<S, A>) -> StatefulTReader<S, Env, A> {
+        StatefulTReader<S, Env, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> StatefulTReader<S, Env, A> {
+        StatefulTReader<S, Env, A>(.pure(inner))
     }
 }
 

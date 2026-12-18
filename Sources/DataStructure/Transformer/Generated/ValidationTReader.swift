@@ -123,6 +123,26 @@ public extension ValidationTReader where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Lifting one layer
+
+public extension ValidationTReader where Env: Sendable, A: Sendable {
+    /// Lifts the outer layer around a plain value, filling the inner layer with `pure`.
+    /// lift :: m a -> t m a  (when the outer layer is the base monad)
+    /// - Parameter outer: The outer layer around a value.
+    /// - Returns: The stack.
+    static func liftOuter(_ outer: Validation<E, A>) -> ValidationTReader<E, Env, A> {
+        ValidationTReader<E, Env, A>(outer.map { I.pure($0) })
+    }
+
+    /// Lifts the inner layer, filling the outer layer with `pure`.
+    /// lift :: m a -> t m a  (when the inner layer is the base monad)
+    /// - Parameter inner: The inner layer.
+    /// - Returns: The stack.
+    static func liftInner(_ inner: I) -> ValidationTReader<E, Env, A> {
+        ValidationTReader<E, Env, A>(.pure(inner))
+    }
+}
+
 // MARK: - Lifting
 
 public extension Validation where A: ReaderLike {
