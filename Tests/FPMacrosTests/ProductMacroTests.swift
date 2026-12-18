@@ -50,6 +50,12 @@ fileprivate struct PointDTO { var x: Int; var y: Int }
 @Iso(PointDTO.self)
 fileprivate struct LabeledPoint { var x: Int; var y: Int }
 
+@Iso
+fileprivate struct Tagged<Tag, Value> { var tag: Tag; var value: Value }
+
+@Iso
+fileprivate struct Wrapper<Value> { var value: Value }
+
 @Suite("@Iso")
 struct IsoMacroTests {
     @Test func tupleRepresentation() {
@@ -70,5 +76,17 @@ struct IsoMacroTests {
         #expect(dto.x == 5 && dto.y == 6)
         let back = LabeledPoint.iso.reverseGet(PointDTO(x: 7, y: 8))
         #expect(back.x == 7 && back.y == 8)
+    }
+
+    @Test func genericStruct() {
+        let tuple = Tagged<String, Int>.iso.get(Tagged(tag: "a", value: 1))
+        #expect(tuple.0 == "a" && tuple.1 == 1)
+        let back = Tagged<String, Int>.iso.reverseGet(("b", 2))
+        #expect(back.tag == "b" && back.value == 2)
+    }
+
+    @Test func genericSingleFieldCollapses() {
+        #expect(Wrapper<Int>.iso.get(Wrapper(value: 3)) == 3)
+        #expect(Wrapper<String>.iso.reverseGet("x").value == "x")
     }
 }

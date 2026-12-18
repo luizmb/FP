@@ -54,18 +54,18 @@ private func lawsHold<A: Equatable, B: Equatable>(
     sourceLocation: SourceLocation = #_sourceLocation
 ) {
     forAll(ga, sourceLocation: sourceLocation) { a in
-        switch iso.apply.run(a) {
+        switch iso.apply(a) {
         case let .success(b):
-            succeeds(iso.unapply.run(b), with: a)
+            succeeds(iso.unapply(b), with: a)
 
         case .failure:
             true
         }
     }
     forAll(gb, sourceLocation: sourceLocation) { b in
-        switch iso.unapply.run(b) {
+        switch iso.unapply(b) {
         case let .success(a):
-            succeeds(iso.apply.run(a), with: b)
+            succeeds(iso.apply(a), with: b)
 
         case .failure:
             true
@@ -120,18 +120,18 @@ struct PartialIsoLawTests {
     @Test func product() {
         let paired = positive.product(doubled)
         forAll(intGen, uintGen) { a, c in
-            switch paired.apply.run((a, c)) {
+            switch paired.apply((a, c)) {
             case let .success((b, d)):
-                paired.unapply.run((b, d)).map { $0 == a && $1 == c } == .success(true)
+                paired.unapply((b, d)).map { $0 == a && $1 == c } == .success(true)
 
             case .failure:
                 true
             }
         }
         forAll(uintGen, uintGen) { b, d in
-            switch paired.unapply.run((b, d)) {
+            switch paired.unapply((b, d)) {
             case let .success((a, c)):
-                paired.apply.run((a, c)).map { $0 == b && $1 == d } == .success(true)
+                paired.apply((a, c)).map { $0 == b && $1 == d } == .success(true)
 
             case .failure:
                 true
@@ -143,40 +143,59 @@ struct PartialIsoLawTests {
 @Suite("PartialIso — behaviour")
 struct PartialIsoTests {
     @Test func directionsFailWithTheirOwnErrors() {
-        #expect(positive.apply.run(-1) == .failure(.negative(-1)))
-        #expect(positive.unapply.run(UInt.max) == .failure(.tooLarge(.max)))
+        #expect(positive.apply(-1) == .failure(.negative(-1)))
+        #expect(positive.unapply(UInt.max) == .failure(.tooLarge(.max)))
     }
 
     @Test func compositionFailsAtTheFirstFailingStep() {
         let composed = positive.compose(doubled)
-        #expect(composed.apply.run(-2) == .failure(.negative(-2)))
-        #expect(composed.unapply.run(3) == .failure(.tooLarge(3)))
-        #expect(composed.unapply.run(8) == .success(4))
+        #expect(composed.apply(-2) == .failure(.negative(-2)))
+        #expect(composed.unapply(3) == .failure(.tooLarge(3)))
+        #expect(composed.unapply(8) == .success(4))
     }
 
     @Test func liftedPrismReviewsForwardAndPreviewsBackward() {
         let left = Either<Int, String>.prism.left.partial(mismatch: const(RangeError.mismatch))
-        #expect(left.apply.run(3) == .success(.left(3)))
-        #expect(left.unapply.run(.left(3)) == .success(3))
-        #expect(left.unapply.run(.right("x")) == .failure(.mismatch))
+        #expect(left.apply(3) == .success(.left(3)))
+        #expect(left.unapply(.left(3)) == .success(3))
+        #expect(left.unapply(.right("x")) == .failure(.mismatch))
     }
 
     @Test func productFailsOnTheLeftFirst() {
         let paired = positive.product(positive)
-        #expect(paired.apply.run((-1, -2)).map(const(true)) == .failure(.negative(-1)))
-        #expect(paired.apply.run((1, -2)).map(const(true)) == .failure(.negative(-2)))
+        #expect(paired.apply((-1, -2)).map(const(true)) == .failure(.negative(-1)))
+        #expect(paired.apply((1, -2)).map(const(true)) == .failure(.negative(-2)))
     }
 
     @Test func sumPicksTheBranch() {
         let summed = positive.sum(doubled)
-        #expect(summed.apply.run(.left(2)) == .success(.left(2)))
-        #expect(summed.apply.run(.right(2)) == .success(.right(4)))
-        #expect(summed.unapply.run(.right(3)) == .failure(.tooLarge(3)))
+        #expect(summed.apply(.left(2)) == .success(.left(2)))
+        #expect(summed.apply(.right(2)) == .success(.right(4)))
+        #expect(summed.unapply(.right(3)) == .failure(.tooLarge(3)))
     }
 
     @Test func mapErrorChangesBothDirections() {
         let collapsed = positive.mapError(const(RangeError.mismatch))
-        #expect(collapsed.apply.run(-1) == .failure(.mismatch))
-        #expect(collapsed.unapply.run(.max) == .failure(.mismatch))
+        #expect(collapsed.apply(-1) == .failure(.mismatch))
+        #expect(collapsed.unapply(.max) == .failure(.mismatch))
+    }
+}
+
+@Suite("PartialIso — CaseMismatch")
+struct CaseMismatchTests {
+    @Test func defaultPartialCarriesTheUnmatchedValue() {
+        let left = Either<Int, String>.prism.left.partial()
+        #expect(left.apply(1) == .success(.left(1)))
+        #expect(left.unapply(.left(1)) == .success(1))
+        #expect(left.unapply(.right("x")) == .failure(CaseMismatch(value: .right("x"))))
+    }
+
+    @Test func defaultPartialKeepsTheLaws() {
+        lawsHold(Either<Int, String>.prism.left.partial(), intGen, eitherGen)
+    }
+
+    @Test func mapErrorIntoADomainError() {
+        let left = Either<Int, String>.prism.left.partial().mapError(const(RangeError.mismatch))
+        #expect(left.unapply(.right("x")) == .failure(.mismatch))
     }
 }
