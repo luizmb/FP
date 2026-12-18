@@ -49,7 +49,7 @@ import Testing
     @Test func sconcat_combinesFirstAndRest() {
         let first = W("a", ["1"])
         let rest = [W("b", ["2"]), W("c", ["3"])]
-        let result = W.sconcat(first, rest)
+        let result = W.sconcat(first, rest[...])
         #expect(result.value == "abc")
         #expect(result.log == ["1", "2", "3"])
     }

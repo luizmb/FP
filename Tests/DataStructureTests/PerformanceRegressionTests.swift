@@ -17,8 +17,8 @@ struct DataStructurePerformanceRegressionTests {
     @Test func nonEmptySconcatMatchesPairwiseCombine() {
         let first = NonEmpty(head: 1, tail: [2])
         let rest = [NonEmpty(head: 3), NonEmpty(head: 4, tail: [5, 6])]
-        #expect(NonEmpty.sconcat(first, rest) == rest.reduce(first, NonEmpty.combine))
-        #expect(NonEmpty.sconcat(first, rest).toArray == [1, 2, 3, 4, 5, 6])
+        #expect(NonEmpty.sconcat(first, rest[...]) == rest.reduce(first, NonEmpty.combine))
+        #expect(NonEmpty.sconcat(first, rest[...]).toArray == [1, 2, 3, 4, 5, 6])
     }
 
     @Test func validationTraverseAccumulatesErrorsInOrder() {

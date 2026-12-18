@@ -88,7 +88,7 @@ private struct SconcatOnly: Monoid, Equatable {
         SconcatOnly(parts: lhs.parts + rhs.parts)
     }
 
-    static func sconcat(_ first: SconcatOnly, _ rest: [SconcatOnly]) -> SconcatOnly {
+    static func sconcat(_ first: SconcatOnly, _ rest: ArraySlice<SconcatOnly>) -> SconcatOnly {
         SconcatOnly(parts: rest.reduce(first.parts) { $0 + $1.parts }, viaCustomSconcat: true)
     }
 }

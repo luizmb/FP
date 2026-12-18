@@ -6,7 +6,7 @@ extension String: Semigroup {
 
     /// Routes through the stdlib `joined()`, which pre-sizes over the contiguous UTF-8 — vs the
     /// default left fold, which reallocates a growing `String` on every `combine` (O(n²)).
-    public static func sconcat(_ first: String, _ rest: [String]) -> String {
+    public static func sconcat(_ first: String, _ rest: ArraySlice<String>) -> String {
         rest.isEmpty ? first : ([first] + rest).joined()
     }
 }

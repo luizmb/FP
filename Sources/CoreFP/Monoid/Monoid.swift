@@ -63,6 +63,6 @@ public extension Monoid {
     static func mconcat(_ values: [Self]) -> Self {
         guard let first = values.first else { return identity }
         // `Self.sconcat` (the requirement) so a type's `sconcat` override drives `mconcat` too.
-        return Self.sconcat(first, Array(values.dropFirst()))
+        return Self.sconcat(first, values.dropFirst())
     }
 }

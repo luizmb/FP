@@ -15,7 +15,7 @@
 /// - Returns: The result of combining all elements left-to-right.
 /// - SeeAlso: ``mconcat(_:)``, ``Semigroup``
 public func sconcat<S: Semigroup>(_ first: S, _ rest: [S]) -> S {
-    S.sconcat(first, rest)
+    S.sconcat(first, rest[...])
 }
 
 /// Reduces a sequence using the ``Monoid``, returning ``Monoid/identity`` for empty input.

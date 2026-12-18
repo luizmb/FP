@@ -13,7 +13,7 @@ extension NonEmpty: Semigroup {
 
     /// Single-pass fold: the tail is built once with its final capacity, so concatenating
     /// `n` values is O(total elements) instead of the default left fold's O(n²) copying.
-    public static func sconcat(_ first: NonEmpty<A>, _ rest: [NonEmpty<A>]) -> NonEmpty<A> {
+    public static func sconcat(_ first: NonEmpty<A>, _ rest: ArraySlice<NonEmpty<A>>) -> NonEmpty<A> {
         var tail = first.tail
         tail.reserveCapacity(rest.reduce(into: first.tail.count) { $0 += 1 + $1.tail.count })
         for next in rest {
