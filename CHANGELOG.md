@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   labelled by the case name and taking the case's payload. Leaving a case out is a "missing
   argument" compile error, the same guarantee as `switch`. New `PrismsOptions.match` slice, part of
   `.all`.
+- **`Printer<A, E, Output>`**, a typealias of `Convert<A, Output, E>` for printing an `A` into a
+  monoidal `Output`. `ReaderTResult` (so `Convert` and `Printer`) gains `product`, which prints a
+  pair with one printer per part and appends the outputs, and `sum`, which prints an `Either` with
+  the printer for its side (Haskell's `divided` / `chosen`). With `contramap`, `<>` and `identity`
+  from the `Convert` work, printers form a divisible, decidable functor; the laws are
+  property-tested. (#124)
 - **`Convert<A, B, E>`**, a fallible conversion `A -> Result<B, E>`, is a typealias of
   `ReaderTResult<A, E, B>`, so it has the whole `ReaderTResult` surface. It replaces NetworkTools'
   own `Convert` struct. (#124)
