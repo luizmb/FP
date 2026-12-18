@@ -107,6 +107,7 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 - ``ReaderTReader``
 - ``ReaderTResult``
 - ``Convert``
+- ``Printer``
 - ``ReaderTStateful``
 - ``ReaderTValidation``
 - ``ReaderTWriter``
