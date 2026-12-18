@@ -18,6 +18,10 @@
 /// - `MyEnum.Cases` — a nested `CaseMatchable` (which inherits `CaseIterable`) enum
 ///   that mirrors the case *names* (no associated payloads).
 /// - `myEnum.is(.caseName)` — a per-enum predicate, delegating to `cases.matches`.
+/// - `myEnum.match(caseA:caseB:…)` — an exhaustive fold: one closure per case, labelled by the
+///   case name, taking the case's payload. Leaving a case out is a "missing argument" compile
+///   error, the same guarantee as `switch`, so every call site breaks when a case is added.
+///   Not emitted for an enum with no cases.
 ///
 /// To extract a case's payload, use the plain property (`myEnum.caseName`), the prism
 /// (`MyEnum.prism.caseName.preview(value)`), the case key path
@@ -38,6 +42,7 @@
 ///
 /// ```swift
 /// @Prisms(.cases)    // only the `Cases` enum + is(_:)
+/// @Prisms(.match)    // only match(caseA:caseB:…)
 /// @Prisms(.prisms)   // only the `Prisms` struct + `static prism` + `Prismatic`
 /// ```
 ///
@@ -68,6 +73,7 @@
 /// s.circle                               // Optional(3.14) — via the plain per-case property
 ///
 /// s.is(.circle)                          // true
+/// s.match(circle: { "r=\($0)" }, rectangle: { "\($0)x\($1)" }, empty: { "∅" })   // "r=3.14"
 /// Shape.Cases.allCases                   // [.circle, .rectangle, .empty]
 /// ```
 @attached(member, names: arbitrary)
@@ -86,5 +92,7 @@ public struct PrismsOptions: OptionSet, Sendable {
     /// Emit the `MyEnum.Cases` enum (conforming to `CaseMatchable`, which inherits
     /// `CaseIterable`) and a `myEnum.is(_:)` predicate.
     public static let cases = PrismsOptions(rawValue: 1 << 1)
-    public static let all: PrismsOptions = [.prisms, .cases]
+    /// Emit `myEnum.match(caseA:caseB:…)`, an exhaustive fold with one closure per case.
+    public static let match = PrismsOptions(rawValue: 1 << 2)
+    public static let all: PrismsOptions = [.prisms, .cases, .match]
 }

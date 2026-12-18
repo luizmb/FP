@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name the `ReaderT` stacks use. (#124)
 
 ### Added
+- **`@Prisms` generates `match(caseA:caseB:…)`**, an exhaustive fold with one closure per case,
+  labelled by the case name and taking the case's payload. Leaving a case out is a "missing
+  argument" compile error, the same guarantee as `switch`. New `PrismsOptions.match` slice, part of
+  `.all`.
 - **`Printer<A, E, Output>`**, a typealias of `Convert<A, Output, E>` for printing an `A` into a
   monoidal `Output`. `ReaderTResult` (so `Convert` and `Printer`) gains `product`, which prints a
   pair with one printer per part and appends the outputs, and `sum`, which prints an `Either` with
