@@ -81,7 +81,7 @@ struct ConvertDivisibleTests {
 // MARK: - Printer (the struct)
 
 private typealias Log = EndoMut<String>
-private typealias Classic<U: Sendable> = Printer<String, PrintError, U, Void>
+private typealias Classic<U: Sendable> = ClassicPrinter<String, PrintError, U>
 
 /// The classic form of a `Convert` into `String`: a `Convert` into the log that appends it.
 private func appending(_ convert: Convert<Int, String, PrintError>) -> Convert<Int, Log, PrintError> {

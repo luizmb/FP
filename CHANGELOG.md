@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contravariant in what it prints (`comap`, `contramap`) and a functor and monad in what it
   produces (`map`, `pure`, `flatMap`, Kleisli), so a printed value can decide what's printed next.
   `printer(value)` is its `ResultTWriter`, with `tell` / `listen` / `censor`. The classic printer
-  (`a -> output`) is `V == Void`, which is a `Convert<U, EndoMut<Output>, E>` (`.classic`,
+  (`a -> output`) is `V == Void`, named `ClassicPrinter<Output, E, A>`, which is a `Convert<U, EndoMut<Output>, E>` (`.classic`,
   `init(_:)`): its `product`, `sum` and `<>` are `ReaderTResult`'s. `Biparser` is a `Parser` and a
   `Printer` side by side; every operation pairs theirs. `Codec` (`U == V`, Rendel and Ostermann's
   invertible syntax) maps through `PartialIso`s (`map(_:)`, `map(_:expecting:)`), pairs with `zip`,

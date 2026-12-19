@@ -21,7 +21,7 @@ import CoreFP
 ///   ``pure(_:)``, ``flatMap(_:)``, so a printed value can decide what's printed next.
 ///
 /// The classic printer (`a -> output`) is the case `V == Void`: `Writer<EndoMut<Output>, Void>`
-/// carries just the log, so it's a ``Convert``: ``classic`` and ``init(_:)``. Its `product`, `sum`
+/// carries just the log, so it's a ``Convert``: ``classic`` and ``init(_:)``. Named ``ClassicPrinter``. Its `product`, `sum`
 /// and `<>` are `ReaderTResult`'s, since `EndoMut` is a `Monoid`.
 public struct Printer<Output: Sendable, E: Error, U: Sendable, V: Sendable>: Sendable {
     /// What a printer writes: in-place appends, composed.
@@ -225,6 +225,11 @@ public extension Printer where E: Semigroup {
 }
 
 // MARK: - The classic printer (V == Void)
+
+/// The classic printer (`a -> output`, Rendel and Ostermann; swift-parsing's): a ``Printer`` that
+/// produces nothing, `V == Void`. It's a `Convert<A, EndoMut<Output>, E>` (``Printer/classic``), so its
+/// `product`, `sum` and `<>` are `ReaderTResult`'s.
+public typealias ClassicPrinter<Output: Sendable, E: Error, A: Sendable> = Printer<Output, E, A, Void>
 
 public extension Printer where V == Void {
     /// The classic printer: a ``Convert`` from the value to its log. Its `product`, `sum` and `<>`
