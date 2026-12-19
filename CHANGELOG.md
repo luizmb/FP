@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **`Parser<Input, E, A>`** (#124 step 3): a struct wrapping `StatefulTResult<Input, E, A>` (the
+  state is the unconsumed input), over any collection that is its own slice (`Substring`,
+  `ArraySlice<UInt8>`, …). Functor / applicative / monad (`map`, `pure`, `apply`, `flatMap`,
+  Kleisli, variadic `zip`, `zipWith`), `throwError` / `catchError` / `mapError`, and `lazy` for
+  recursive grammars. Parsec choice: `alt` / `<|>` / `oneOf` try the right side only when the left
+  failed without consuming input; `attempt()` backtracks; `lookAhead()`, `optional()`.
+  Repetition: `many()`, `some()`, `count(_:)`, `sepBy(_:)`, `sepBy1(_:)`, `between(_:_:)`,
+  `chainl1(_:)`, `chainr1(_:)`. `ParseError<Position>` (position and expected alternatives, a
+  `Semigroup` so choice merges expectations, furthest failure wins) and the primitives that use
+  it: `satisfy`, `next`, `literal`, `prefix(while:)`, `prefix(_:)`, `rest`, `end`, `empty`,
+  `fail(expected:)`, `notFollowedBy`, `isolate(_:)`, `expecting(_:)`, `parseAll(_:)`. Operators
+  `<£>`, `<&>`, `£>`, `<£`, `<*>`, `*>`, `<*`, `>>-`, `-<<`, `>=>`, `<=<`, `<|>`. Laws tested.
 - **Alternative, Bifunctor and Zip on transformer stacks** (#127 step 4), generated from the
   capability table, laws tested. `alt(_:_:)` / `<|>` on 44 stacks: through the inner layer
   (`MaybeT` / `ExceptT` style: run the left side, fall back to the right where its inner value
