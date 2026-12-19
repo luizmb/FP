@@ -162,6 +162,31 @@ public extension WriterTStateful where S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Zip
+
+public extension WriterTStateful where S: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: WriterTStateful<W, S, B>) -> WriterTStateful<W, S, (A, B)> {
+        WriterTStateful<W, S, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: WriterTStateful<W, S, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> WriterTStateful<W, S, C> {
+        WriterTStateful<W, S, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: StatefulLike {

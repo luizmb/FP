@@ -61,3 +61,11 @@ public func <* <E: Semigroup, A: Sendable, B: Sendable>(
 ) -> ValidationTNonEmpty<E, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTNonEmpty a -> ValidationTNonEmpty a -> ValidationTNonEmpty a
+public func <|> <E: Semigroup, A: Sendable>(
+    _ lhs: ValidationTNonEmpty<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTNonEmpty<E, A>
+) -> ValidationTNonEmpty<E, A> {
+    ValidationTNonEmpty<E, A>.alt(lhs, rhs())
+}

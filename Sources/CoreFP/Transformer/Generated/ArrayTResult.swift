@@ -219,6 +219,69 @@ public extension ArrayTResult where A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ArrayTResult where A: Sendable {
+    /// Choice. Runs `lhs`; where its Result value failed, runs `rhs` and combines with `Result.alt`.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ArrayTResult<E, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ArrayTResult<E, A>
+    ) -> ArrayTResult<E, A> {
+        ArrayTResult<E, A>(lhs.rawValue.flatMap { left in
+            switch left {
+            case .success:
+                O.pure(left)
+
+            default:
+                rhs().rawValue.map { right in I.alt(left, right) }
+            }
+        })
+    }
+}
+
+// MARK: - Bifunctor
+
+public extension ArrayTResult where A: Sendable {
+    /// Maps both sides of the inner Result at once, in the same argument order as `Result.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<B: Sendable, E2: Error>(
+        _ valueFn: @escaping @Sendable (A) -> B,
+        _ errorFn: @escaping @Sendable (E) -> E2
+    ) -> ArrayTResult<E2, B> {
+        ArrayTResult<E2, B>(rawValue.map { $0.bimap(valueFn, errorFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension ArrayTResult where A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ArrayTResult<E, B>) -> ArrayTResult<E, (A, B)> {
+        ArrayTResult<E, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ArrayTResult<E, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ArrayTResult<E, C> {
+        ArrayTResult<E, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension ArrayTResult where A: Sendable {

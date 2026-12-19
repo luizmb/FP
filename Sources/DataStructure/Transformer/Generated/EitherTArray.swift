@@ -143,6 +143,48 @@ public extension EitherTArray where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension EitherTArray where L: Sendable, A: Sendable {
+    /// Choice. Combines the two with `Either.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: EitherTArray<L, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> EitherTArray<L, A>
+    ) -> EitherTArray<L, A> {
+        EitherTArray<L, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Zip
+
+public extension EitherTArray where L: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: EitherTArray<L, B>) -> EitherTArray<L, (A, B)> {
+        EitherTArray<L, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: EitherTArray<L, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> EitherTArray<L, C> {
+        EitherTArray<L, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Either where B: ArrayLike {

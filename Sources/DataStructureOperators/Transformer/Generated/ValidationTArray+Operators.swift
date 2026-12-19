@@ -61,3 +61,11 @@ public func <* <E: Semigroup, A: Sendable, B: Sendable>(
 ) -> ValidationTArray<E, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTArray a -> ValidationTArray a -> ValidationTArray a
+public func <|> <E: Semigroup, A: Sendable>(
+    _ lhs: ValidationTArray<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTArray<E, A>
+) -> ValidationTArray<E, A> {
+    ValidationTArray<E, A>.alt(lhs, rhs())
+}

@@ -93,3 +93,11 @@ public func <=< <S: Sendable, E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> StatefulTResult<S, E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: StatefulTResult a -> StatefulTResult a -> StatefulTResult a
+public func <|> <S: Sendable, E: Error, A: Sendable>(
+    _ lhs: StatefulTResult<S, E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> StatefulTResult<S, E, A>
+) -> StatefulTResult<S, E, A> {
+    StatefulTResult<S, E, A>.alt(lhs, rhs())
+}

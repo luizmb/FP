@@ -93,3 +93,11 @@ public func <=< <S: Sendable, L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> StatefulTEither<S, L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: StatefulTEither a -> StatefulTEither a -> StatefulTEither a
+public func <|> <S: Sendable, L: Sendable, A: Sendable>(
+    _ lhs: StatefulTEither<S, L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> StatefulTEither<S, L, A>
+) -> StatefulTEither<S, L, A> {
+    StatefulTEither<S, L, A>.alt(lhs, rhs())
+}

@@ -93,3 +93,11 @@ public func <=< <L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> NonEmptyTEither<L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: NonEmptyTEither a -> NonEmptyTEither a -> NonEmptyTEither a
+public func <|> <L: Sendable, A: Sendable>(
+    _ lhs: NonEmptyTEither<L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> NonEmptyTEither<L, A>
+) -> NonEmptyTEither<L, A> {
+    NonEmptyTEither<L, A>.alt(lhs, rhs())
+}

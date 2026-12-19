@@ -218,6 +218,62 @@ public extension ArrayTOptional where A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ArrayTOptional where A: Sendable {
+    /// Choice. Runs `lhs`; where its Optional value failed, runs `rhs` and combines with `Optional.alt`.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ArrayTOptional<A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ArrayTOptional<A>
+    ) -> ArrayTOptional<A> {
+        ArrayTOptional<A>(lhs.rawValue.flatMap { left in
+            switch left {
+            case .some:
+                O.pure(left)
+
+            default:
+                rhs().rawValue.map { right in I.alt(left, right) }
+            }
+        })
+    }
+
+    /// The identity of ``alt(_:_:)``: no value.
+    /// empty :: f a
+    static var empty: ArrayTOptional<A> {
+        ArrayTOptional<A>(O.pure(nil))
+    }
+}
+
+// MARK: - Zip
+
+public extension ArrayTOptional where A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ArrayTOptional<B>) -> ArrayTOptional<(A, B)> {
+        ArrayTOptional<(A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ArrayTOptional<B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ArrayTOptional<C> {
+        ArrayTOptional<C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Array where Element: OptionalLike {

@@ -61,3 +61,11 @@ public func <* <E: Semigroup, L: Sendable, A: Sendable, B: Sendable>(
 ) -> ValidationTEither<E, L, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTEither a -> ValidationTEither a -> ValidationTEither a
+public func <|> <E: Semigroup, L: Sendable, A: Sendable>(
+    _ lhs: ValidationTEither<E, L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTEither<E, L, A>
+) -> ValidationTEither<E, L, A> {
+    ValidationTEither<E, L, A>.alt(lhs, rhs())
+}

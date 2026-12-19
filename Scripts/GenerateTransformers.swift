@@ -572,6 +572,9 @@ func structFile(_ stack: Stack) -> String {
     if stack.implements(.monadState) { parts.append(monadStateExtension(stack)) }
     if stack.implements(.monadWriter) { parts.append(monadWriterExtension(stack)) }
     if stack.implements(.monadError) { parts.append(monadErrorExtension(stack)) }
+    if stack.implements(.alternative) { parts.append(alternativeExtension(stack)) }
+    if stack.implements(.bifunctor), let bimap = bifunctorExtension(stack) { parts.append(bimap) }
+    if stack.implements(.zip) { parts.append(zipExtension(stack)) }
     if stack.notStream, let errorSide = errorSideExtension(stack) { parts.append(errorSide) }
     parts.append(liftExtension(stack))
 
@@ -1045,6 +1048,17 @@ func operatorFile(_ stack: Stack) -> String {
         }
         """)
     }
+    if stack.implements(.alternative) {
+        ops.append("""
+        /// (<|>) :: \(tag) a -> \(tag) a -> \(tag) a
+        \(avail)public func <|> <\(generics(["A"]))>(
+            _ lhs: \(fa),
+            _ rhs: @autoclosure @escaping @Sendable () -> \(fa)
+        ) -> \(fa) {
+            \(fa).alt(lhs, rhs())
+        }
+        """)
+    }
     let imports = stack.isCore ? ["CoreFP"] : ["CoreFP", "CoreFPOperators", "DataStructure"]
     return wrapCombine(stack, imports: imports, body: ops.joined(separator: "\n\n"))
 }
@@ -1313,6 +1327,174 @@ func errorSideExtension(_ stack: Stack) -> String? {
     """
 }
 
+// MARK: - Alternative, Bifunctor, Zip (#127 step 4)
+
+extension Stack {
+    /// Alternative through the inner layer (MaybeT / ExceptT style: run the left side, fall back to the
+    /// right one when its inner value failed), as opposed to through the outer layer (Compose style).
+    var alternativeViaInner: Bool {
+        inner.facts.alternative && (kind == .monad || outer == .reader || outer == .stateful)
+    }
+}
+
+func alternativeExtension(_ stack: Stack) -> String {
+    let avail = availabilityPrefix(stack)
+    let selfA = stack.applied("A")
+    let body: String
+    let empty: String?
+    if stack.alternativeViaInner {
+        let successPattern: String? = switch stack.inner {
+        case .optional: ".some"
+        case .result,
+             .validation: ".success"
+        case .either: ".right"
+        default: nil
+        }
+        body = if let successPattern {
+            """
+            \(selfA)(lhs.rawValue.flatMap { left in
+                        switch left {
+                        case \(successPattern):
+                            O.pure(left)
+
+                        default:
+                            rhs().rawValue.map { right in I.alt(left, right) }
+                        }
+                    })
+            """
+        } else {
+            """
+            \(selfA)(lhs.rawValue.flatMap { left in
+                        rhs().rawValue.map { right in I.alt(left, right) }
+                    })
+            """
+        }
+        empty = switch stack.inner {
+        case .optional: "\(selfA)(O.pure(nil))"
+        case .array: "\(selfA)(O.pure([]))"
+        default: nil
+        }
+    } else {
+        body = "\(selfA)(O.alt(lhs.rawValue, rhs().rawValue))"
+        empty = switch stack.outer {
+        case .optional: "\(selfA)(rawValue: nil)"
+        case .array: "\(selfA)(rawValue: [])"
+        default: nil
+        }
+    }
+    let how = stack.alternativeViaInner
+        ? "Runs `lhs`; where its \(stack.inner.name) value failed, runs `rhs` and combines with `\(stack.inner.name).alt`."
+        : "Combines the two with `\(stack.outer.name).alt` on the outer layer."
+    let emptyMember = empty.map { """
+
+
+        /// The identity of ``alt(_:_:)``: no value.
+        /// empty :: f a
+        static var empty: \(selfA) {
+            \($0)
+        }
+    """ } ?? ""
+    return """
+    // MARK: - Alternative
+
+    \(avail)public extension \(stack.name)\(stack.memberWhere) {
+        /// Choice. \(how)
+        /// (<|>) :: f a -> f a -> f a
+        /// - Parameters:
+        ///   - lhs: The first choice.
+        ///   - rhs: The fallback, built only when needed.
+        /// - Returns: The combined stack.
+        static func alt(
+            _ lhs: \(selfA),
+            _ rhs: @autoclosure @escaping @Sendable () -> \(selfA)
+        ) -> \(selfA) {
+            \(body)
+        }\(emptyMember)
+    }
+    """
+}
+
+func bifunctorExtension(_ stack: Stack) -> String? {
+    guard let err = stack.contextName(of: stack.inner),
+          let param = stack.params.first(where: { $0.name == err }) else { return nil }
+    let err2 = "\(err)2"
+    let errGeneric = "\(err2): \(param.constraint ?? "Sendable")"
+    let target = "\(stack.name)<\((stack.contextNames.map { $0 == err ? err2 : $0 } + ["B"]).joined(separator: ", "))>"
+    let signature: String
+    let call: String
+    switch stack.inner {
+    case .result:
+        signature = """
+        func bimap<B: Sendable, \(errGeneric)>(
+                _ valueFn: @escaping @Sendable (A) -> B,
+                _ errorFn: @escaping @Sendable (\(err)) -> \(err2)
+            ) -> \(target)
+        """
+        call = "$0.bimap(valueFn, errorFn)"
+    case .either:
+        signature = """
+        func bimap<\(errGeneric), B: Sendable>(
+                _ leftFn: @escaping @Sendable (\(err)) -> \(err2),
+                _ rightFn: @escaping @Sendable (A) -> B
+            ) -> \(target)
+        """
+        call = "$0.bimap(leftFn, rightFn)"
+    case .validation:
+        signature = """
+        func bimap<\(errGeneric), B: Sendable>(
+                _ errorFn: @escaping @Sendable (\(err)) -> \(err2),
+                _ valueFn: @escaping @Sendable (A) -> B
+            ) -> \(target)
+        """
+        call = "$0.bimap(errorFn, valueFn)"
+    default:
+        return nil
+    }
+    return """
+    // MARK: - Bifunctor
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Maps both sides of the inner \(stack.inner.name) at once, in the same argument order as `\(stack.inner.name).bimap`.
+        /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+        \(signature) {
+            \(target)(rawValue.map { \(call) })
+        }
+    }
+    """
+}
+
+func zipExtension(_ stack: Stack) -> String {
+    let pair = stack.applied("(A, B)")
+    let fb = stack.applied("B")
+    let fc = stack.applied("C")
+    return """
+    // MARK: - Zip
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Pairs the values of two stacks (applicative, left to right).
+        /// zip :: f a -> f b -> f (a, b)
+        /// - Parameter other: The second stack.
+        /// - Returns: The stack holding both values.
+        func zip<B: Sendable>(_ other: \(fb)) -> \(pair) {
+            \(pair).liftA2 { ($0, $1) }(self, other)
+        }
+
+        /// Combines the values of two stacks with `fn` (applicative, left to right).
+        /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+        /// - Parameters:
+        ///   - other: The second stack.
+        ///   - fn: Combines the two values.
+        /// - Returns: The stack holding the combined value.
+        func zipWith<B: Sendable, C: Sendable>(
+            _ other: \(fb),
+            _ fn: @escaping @Sendable (A, B) -> C
+        ) -> \(fc) {
+            \(fc).liftA2(fn)(self, other)
+        }
+    }
+    """
+}
+
 // MARK: - Capabilities (#127)
 
 // Which operations each stack should have is derived here, not remembered. Each `Layer` states the facts
@@ -1464,7 +1646,10 @@ extension Stack {
         case .monadReader,
              .monadState,
              .monadWriter,
-             .monadError: notStream && composes(capability)
+             .monadError,
+             .alternative,
+             .bifunctor,
+             .zip: notStream && composes(capability)
         default: false
         }
     }

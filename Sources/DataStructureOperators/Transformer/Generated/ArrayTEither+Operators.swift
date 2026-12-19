@@ -93,3 +93,11 @@ public func <=< <L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ArrayTEither<L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ArrayTEither a -> ArrayTEither a -> ArrayTEither a
+public func <|> <L: Sendable, A: Sendable>(
+    _ lhs: ArrayTEither<L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ArrayTEither<L, A>
+) -> ArrayTEither<L, A> {
+    ArrayTEither<L, A>.alt(lhs, rhs())
+}

@@ -61,3 +61,11 @@ public func <* <E: Semigroup, Env: Sendable, A: Sendable, B: Sendable>(
 ) -> ValidationTReader<E, Env, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTReader a -> ValidationTReader a -> ValidationTReader a
+public func <|> <E: Semigroup, Env: Sendable, A: Sendable>(
+    _ lhs: ValidationTReader<E, Env, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTReader<E, Env, A>
+) -> ValidationTReader<E, Env, A> {
+    ValidationTReader<E, Env, A>.alt(lhs, rhs())
+}

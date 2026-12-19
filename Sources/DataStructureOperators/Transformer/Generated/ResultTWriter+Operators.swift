@@ -93,3 +93,11 @@ public func <=< <E: Error, W: Monoid, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ResultTWriter<E, W, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ResultTWriter a -> ResultTWriter a -> ResultTWriter a
+public func <|> <E: Error, W: Monoid, A: Sendable>(
+    _ lhs: ResultTWriter<E, W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ResultTWriter<E, W, A>
+) -> ResultTWriter<E, W, A> {
+    ResultTWriter<E, W, A>.alt(lhs, rhs())
+}

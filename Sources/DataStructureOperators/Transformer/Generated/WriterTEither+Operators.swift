@@ -93,3 +93,11 @@ public func <=< <W: Monoid, L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> WriterTEither<W, L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: WriterTEither a -> WriterTEither a -> WriterTEither a
+public func <|> <W: Monoid, L: Sendable, A: Sendable>(
+    _ lhs: WriterTEither<W, L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> WriterTEither<W, L, A>
+) -> WriterTEither<W, L, A> {
+    WriterTEither<W, L, A>.alt(lhs, rhs())
+}

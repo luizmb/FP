@@ -93,3 +93,11 @@ public func <=< <W: Monoid, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> WriterTOptional<W, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: WriterTOptional a -> WriterTOptional a -> WriterTOptional a
+public func <|> <W: Monoid, A: Sendable>(
+    _ lhs: WriterTOptional<W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> WriterTOptional<W, A>
+) -> WriterTOptional<W, A> {
+    WriterTOptional<W, A>.alt(lhs, rhs())
+}

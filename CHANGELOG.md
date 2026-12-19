@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **Alternative, Bifunctor and Zip on transformer stacks** (#127 step 4), generated from the
+  capability table, laws tested. `alt(_:_:)` / `<|>` on 44 stacks: through the inner layer
+  (`MaybeT` / `ExceptT` style: run the left side, fall back to the right where its inner value
+  failed, combining with the inner type's `alt`) on monad stacks and Reader / Stateful outers,
+  otherwise through the outer layer. The right side is an `@autoclosure`, built only when needed.
+  `empty` where the chosen layer is Optional or Array. `bimap` where the inner layer is Result,
+  Either or Validation, in that type's own argument order. `zip(_:)` / `zipWith(_:_:)` on every
+  applicative stack. Stateful-outer stacks thread state through a failed left side (Haskell's
+  `ExceptT e (State s)`); there's no backtracking.
 - **mtl operations on transformer stacks**, generated from the capability table. Reader-outer:
   `ask`, `asks(_:)`, `local(_:)`. Stateful-outer: `get`, `gets(_:)`, `put(_:)`, `modify(_:)`,
   `state(_:)`. A Writer layer: `tell(_:)`, `listen()`, `censor(_:)`. A Result, Either or Optional

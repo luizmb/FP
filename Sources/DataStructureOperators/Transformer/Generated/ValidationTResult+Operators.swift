@@ -61,3 +61,11 @@ public func <* <E: Semigroup, Err: Error, A: Sendable, B: Sendable>(
 ) -> ValidationTResult<E, Err, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTResult a -> ValidationTResult a -> ValidationTResult a
+public func <|> <E: Semigroup, Err: Error, A: Sendable>(
+    _ lhs: ValidationTResult<E, Err, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTResult<E, Err, A>
+) -> ValidationTResult<E, Err, A> {
+    ValidationTResult<E, Err, A>.alt(lhs, rhs())
+}

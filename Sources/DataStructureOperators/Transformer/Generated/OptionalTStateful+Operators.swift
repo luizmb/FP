@@ -61,3 +61,11 @@ public func <* <S: Sendable, A: Sendable, B: Sendable>(
 ) -> OptionalTStateful<S, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: OptionalTStateful a -> OptionalTStateful a -> OptionalTStateful a
+public func <|> <S: Sendable, A: Sendable>(
+    _ lhs: OptionalTStateful<S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> OptionalTStateful<S, A>
+) -> OptionalTStateful<S, A> {
+    OptionalTStateful<S, A>.alt(lhs, rhs())
+}

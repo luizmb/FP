@@ -93,3 +93,11 @@ public func <=< <Env: Sendable, E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ReaderTResult<Env, E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ReaderTResult a -> ReaderTResult a -> ReaderTResult a
+public func <|> <Env: Sendable, E: Error, A: Sendable>(
+    _ lhs: ReaderTResult<Env, E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ReaderTResult<Env, E, A>
+) -> ReaderTResult<Env, E, A> {
+    ReaderTResult<Env, E, A>.alt(lhs, rhs())
+}

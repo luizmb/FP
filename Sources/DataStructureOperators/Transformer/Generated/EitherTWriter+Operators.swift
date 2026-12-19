@@ -93,3 +93,11 @@ public func <=< <L: Sendable, W: Monoid, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> EitherTWriter<L, W, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: EitherTWriter a -> EitherTWriter a -> EitherTWriter a
+public func <|> <L: Sendable, W: Monoid, A: Sendable>(
+    _ lhs: EitherTWriter<L, W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTWriter<L, W, A>
+) -> EitherTWriter<L, W, A> {
+    EitherTWriter<L, W, A>.alt(lhs, rhs())
+}

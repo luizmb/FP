@@ -61,3 +61,11 @@ public func <* <S: Sendable, A: Sendable, B: Sendable>(
 ) -> StatefulTArray<S, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: StatefulTArray a -> StatefulTArray a -> StatefulTArray a
+public func <|> <S: Sendable, A: Sendable>(
+    _ lhs: StatefulTArray<S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> StatefulTArray<S, A>
+) -> StatefulTArray<S, A> {
+    StatefulTArray<S, A>.alt(lhs, rhs())
+}

@@ -162,6 +162,44 @@ public extension WriterTValidation where A: Sendable {
     }
 }
 
+// MARK: - Bifunctor
+
+public extension WriterTValidation where A: Sendable {
+    /// Maps both sides of the inner Validation at once, in the same argument order as `Validation.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<E2: Semigroup, B: Sendable>(
+        _ errorFn: @escaping @Sendable (E) -> E2,
+        _ valueFn: @escaping @Sendable (A) -> B
+    ) -> WriterTValidation<W, E2, B> {
+        WriterTValidation<W, E2, B>(rawValue.map { $0.bimap(errorFn, valueFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension WriterTValidation where A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: WriterTValidation<W, E, B>) -> WriterTValidation<W, E, (A, B)> {
+        WriterTValidation<W, E, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: WriterTValidation<W, E, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> WriterTValidation<W, E, C> {
+        WriterTValidation<W, E, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension WriterTValidation where A: Sendable {

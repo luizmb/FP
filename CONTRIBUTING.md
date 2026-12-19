@@ -113,6 +113,10 @@ CoreFP types, otherwise in `DataStructure`; operators in the matching operator m
   stacks, `tell(_:)` / `listen()` / `censor(_:)` with a Writer layer, `throwError(_:)` /
   `catchError(_:)` with a Result, Either or Optional inner layer, and `mapError(_:)` (`mapLeft(_:)`
   for an Either inner) on the error side.
+- Static `alt(_:_:)` (`<|>` in the operator module) where the capability rules allow it: through the
+  inner layer on monad stacks and Reader / Stateful outers, else through the outer layer; static
+  `empty` when that layer is Optional or Array. `bimap` with a Result / Either / Validation inner, in
+  the inner type's argument order. `zip(_:)` / `zipWith(_:_:)` on every applicative stack.
 
 **Capabilities.** Beyond that shared surface, which members a stack gets is decided by rules, not by
 memory. In the generator, every `Layer` states its `facts` (traversable, Alternative, bifunctor,

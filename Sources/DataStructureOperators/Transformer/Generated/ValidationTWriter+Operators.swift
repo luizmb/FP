@@ -61,3 +61,11 @@ public func <* <E: Semigroup, W: Monoid, A: Sendable, B: Sendable>(
 ) -> ValidationTWriter<E, W, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTWriter a -> ValidationTWriter a -> ValidationTWriter a
+public func <|> <E: Semigroup, W: Monoid, A: Sendable>(
+    _ lhs: ValidationTWriter<E, W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTWriter<E, W, A>
+) -> ValidationTWriter<E, W, A> {
+    ValidationTWriter<E, W, A>.alt(lhs, rhs())
+}

@@ -266,6 +266,56 @@ public extension ReaderTArray where Env: Sendable, A == Env {
     }
 }
 
+// MARK: - Alternative
+
+public extension ReaderTArray where Env: Sendable, A: Sendable {
+    /// Choice. Runs `lhs`; where its Array value failed, runs `rhs` and combines with `Array.alt`.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ReaderTArray<Env, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ReaderTArray<Env, A>
+    ) -> ReaderTArray<Env, A> {
+        ReaderTArray<Env, A>(lhs.rawValue.flatMap { left in
+            rhs().rawValue.map { right in I.alt(left, right) }
+        })
+    }
+
+    /// The identity of ``alt(_:_:)``: no value.
+    /// empty :: f a
+    static var empty: ReaderTArray<Env, A> {
+        ReaderTArray<Env, A>(O.pure([]))
+    }
+}
+
+// MARK: - Zip
+
+public extension ReaderTArray where Env: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ReaderTArray<Env, B>) -> ReaderTArray<Env, (A, B)> {
+        ReaderTArray<Env, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ReaderTArray<Env, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ReaderTArray<Env, C> {
+        ReaderTArray<Env, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: ArrayLike {

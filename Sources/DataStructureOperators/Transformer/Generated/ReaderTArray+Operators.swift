@@ -93,3 +93,11 @@ public func <=< <Env: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ReaderTArray<Env, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ReaderTArray a -> ReaderTArray a -> ReaderTArray a
+public func <|> <Env: Sendable, A: Sendable>(
+    _ lhs: ReaderTArray<Env, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ReaderTArray<Env, A>
+) -> ReaderTArray<Env, A> {
+    ReaderTArray<Env, A>.alt(lhs, rhs())
+}

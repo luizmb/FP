@@ -91,3 +91,11 @@ public func <=< <E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> OptionalTResult<E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: OptionalTResult a -> OptionalTResult a -> OptionalTResult a
+public func <|> <E: Error, A: Sendable>(
+    _ lhs: OptionalTResult<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> OptionalTResult<E, A>
+) -> OptionalTResult<E, A> {
+    OptionalTResult<E, A>.alt(lhs, rhs())
+}

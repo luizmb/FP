@@ -61,3 +61,11 @@ public func <* <L: Sendable, A: Sendable, B: Sendable>(
 ) -> EitherTArray<L, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: EitherTArray a -> EitherTArray a -> EitherTArray a
+public func <|> <L: Sendable, A: Sendable>(
+    _ lhs: EitherTArray<L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTArray<L, A>
+) -> EitherTArray<L, A> {
+    EitherTArray<L, A>.alt(lhs, rhs())
+}

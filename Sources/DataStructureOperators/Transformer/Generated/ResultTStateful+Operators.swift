@@ -61,3 +61,11 @@ public func <* <E: Error, S: Sendable, A: Sendable, B: Sendable>(
 ) -> ResultTStateful<E, S, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ResultTStateful a -> ResultTStateful a -> ResultTStateful a
+public func <|> <E: Error, S: Sendable, A: Sendable>(
+    _ lhs: ResultTStateful<E, S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ResultTStateful<E, S, A>
+) -> ResultTStateful<E, S, A> {
+    ResultTStateful<E, S, A>.alt(lhs, rhs())
+}

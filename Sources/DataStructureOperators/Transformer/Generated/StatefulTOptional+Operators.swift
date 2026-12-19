@@ -93,3 +93,11 @@ public func <=< <S: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> StatefulTOptional<S, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: StatefulTOptional a -> StatefulTOptional a -> StatefulTOptional a
+public func <|> <S: Sendable, A: Sendable>(
+    _ lhs: StatefulTOptional<S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> StatefulTOptional<S, A>
+) -> StatefulTOptional<S, A> {
+    StatefulTOptional<S, A>.alt(lhs, rhs())
+}

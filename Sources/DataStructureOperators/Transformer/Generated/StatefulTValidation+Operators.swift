@@ -61,3 +61,11 @@ public func <* <S: Sendable, E: Semigroup, A: Sendable, B: Sendable>(
 ) -> StatefulTValidation<S, E, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: StatefulTValidation a -> StatefulTValidation a -> StatefulTValidation a
+public func <|> <S: Sendable, E: Semigroup, A: Sendable>(
+    _ lhs: StatefulTValidation<S, E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> StatefulTValidation<S, E, A>
+) -> StatefulTValidation<S, E, A> {
+    StatefulTValidation<S, E, A>.alt(lhs, rhs())
+}

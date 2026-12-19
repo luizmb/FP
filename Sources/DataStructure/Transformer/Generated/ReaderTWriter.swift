@@ -295,6 +295,31 @@ public extension ReaderTWriter where Env: Sendable, A == Void {
     }
 }
 
+// MARK: - Zip
+
+public extension ReaderTWriter where Env: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ReaderTWriter<Env, W, B>) -> ReaderTWriter<Env, W, (A, B)> {
+        ReaderTWriter<Env, W, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ReaderTWriter<Env, W, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ReaderTWriter<Env, W, C> {
+        ReaderTWriter<Env, W, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: WriterLike {

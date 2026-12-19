@@ -93,3 +93,11 @@ public func <=< <A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> NonEmptyTOptional<B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: NonEmptyTOptional a -> NonEmptyTOptional a -> NonEmptyTOptional a
+public func <|> <A: Sendable>(
+    _ lhs: NonEmptyTOptional<A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> NonEmptyTOptional<A>
+) -> NonEmptyTOptional<A> {
+    NonEmptyTOptional<A>.alt(lhs, rhs())
+}
