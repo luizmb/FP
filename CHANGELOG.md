@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **Round-trip laws for codecs, examples, docs and benchmarks** (#124 step 7).
+  `printParseViolation` and `parsePrintViolation` check a `Codec`'s two round-trip laws on one
+  value or input, or on `count` draws from a `Gen` with a caller-seeded generator, and return the
+  first `RoundTripViolation` (`unprintable`, `unparseable`, `leftover`, `changed`,
+  `unreprintable`, `reprinted`). A new DocC article, *Parsing and Printing*, credits Parsec,
+  Rendel and Ostermann, and Xia, Orchard and Wang, and walks through a key/value list, recursion
+  through `lazy` and the laws. Tests check both laws on three generic formats (a key/value list,
+  arithmetic with precedence and parentheses, nested lists). `BenchmarkSuite` gains
+  `ParserBenchmarks`: sequencing, choice, recursion and single-character appends.
 - **Codec prefixes and character primitives** (#124 step 6). Structural: `isolate(_:)`,
   `lengthPrefixed(by:)` (the length is parsed first and the body must consume exactly that many
   elements; printing measures the body), `countPrefixed(by:)`, each with any length codec.
