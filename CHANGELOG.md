@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **`hoistInner` on every stack** (#127 step 6, Haskell's `hoist`). It changes the inner layer
+  with a natural transformation and keeps the outer one, returning the nested value; the lifting
+  property (`.readerT`, `.arrayT`, …) wraps it into the stack the new layers make. One generic
+  overload per stack, no per-target overloads. The coverage report has no gaps left outside the
+  stream stacks, which belong to ReactiveConcurrency.
+- **Traversable and Foldable on the stacks** (#127 step 5). The 31 stacks whose two layers are
+  both traversable get `traverse` and `sequence`, outer layer first, into every applicative both
+  layers' own `traverse` supports (`Optional`, `Array`, `Result`, `Either`, `Validation`), plus
+  `foldMap`. Generated from the capability table; the coverage report shows no Traversable gaps.
+  The Monad Transformers article gains a section on every capability past the monad, and now
+  documents `liftOuter` / `liftInner`.
 - **Codec completion** (#124): `decoder` / `encoder` project a codec onto its one-way halves
   (`Convert`; the decoder reads the whole input); `exactly(_:)` reads and prints nothing and
   refuses to print any value but its own (Rendel and Ostermann's `pure`). `Biparser`'s functor,

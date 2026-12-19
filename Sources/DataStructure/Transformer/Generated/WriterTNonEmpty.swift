@@ -187,6 +187,64 @@ public extension WriterTNonEmpty {
     }
 }
 
+// MARK: - Traversable / Foldable
+
+public extension WriterTNonEmpty {
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Optional`.
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> B?) -> WriterTNonEmpty<W, B>? {
+        rawValue
+            .traverse { (inner: NonEmpty<A>) -> NonEmpty<B>? in inner.traverse(fn) }
+            .map { WriterTNonEmpty<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> WriterTNonEmpty<W, B>? where A == B? {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Error>(_ fn: (A) -> Result<B, FE>) -> Result<WriterTNonEmpty<W, B>, FE> {
+        rawValue
+            .traverse { (inner: NonEmpty<A>) -> Result<NonEmpty<B>, FE> in inner.traverse(fn) }
+            .map { WriterTNonEmpty<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Error>() -> Result<WriterTNonEmpty<W, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
+    /// Maps every value to a monoid and combines them, outer layer first.
+    /// foldMap :: Monoid m => (a -> m) -> t a -> m
+    /// - Parameter fn: Maps a value to the monoid.
+    /// - Returns: The combination, or `M.identity` when there is no value.
+    func foldMap<M: Monoid>(_ fn: (A) -> M) -> M {
+        rawValue.value.foldMap(fn)
+    }
+}
+
+// MARK: - MFunctor
+
+public extension WriterTNonEmpty {
+    /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+    /// transformation (it changes the layer, not the value inside it). Lift the result into the
+    /// stack of the new layers with its lifting property (`.writerT`).
+    /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+    /// - Parameter nat: Turns the inner layer into another one.
+    /// - Returns: The nested value with the new inner layer.
+    func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> Writer<W, I2> {
+        rawValue.map(nat)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: NonEmptyLike, A.Element: Sendable {

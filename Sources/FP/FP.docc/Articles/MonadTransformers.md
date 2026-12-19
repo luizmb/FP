@@ -113,16 +113,16 @@ parameterised extensions, so the inner type is matched through small "inner-shap
 (`ArrayLike`, `OptionalLike`, `EitherLike`, `ResultLike`, `WriterLike`, …) with a single conformer
 each and identity requirements only, so lifting never copies or rebuilds anything.
 
-There is no `lift` like Haskell's. To bring in only one layer, build the nested value with the
-other layer trivial and lift that:
+To bring in only one layer, use `liftOuter` (the outer layer, with `pure` inside) or `liftInner`
+(the inner layer, ignoring the outer one). Haskell's `lift` is one of the two depending on the
+stack; here both exist on every stack that isn't a stream, named by the layer they take:
 
 ```swift
-// Only the inner layer (Haskell's lift): an Either that ignores the environment
-let failure: Either<AppError, Int> = .left(.missingToken)
-let liftedInner = Reader<Config, Either<AppError, Int>> { _ in failure }.readerT
+// Only the inner layer: an Either that ignores the environment
+let liftedInner = ReaderTEither<Config, AppError, Int>.liftInner(.left(.missingToken))
 
 // Only the outer layer: a Reader whose result can't fail
-let liftedOuter = Reader<Config, Either<AppError, Int>> { .right($0.retries) }.readerT
+let liftedOuter = ReaderTEither<Config, AppError, Int>.liftOuter(Reader { $0.retries })
 
 // A plain value: pure
 let liftedValue = ReaderTEither<Config, AppError, Int>.pure(42)
@@ -276,9 +276,54 @@ let loud = ticks.map { $0.uppercased() }
 let loudOp = { $0.uppercased() } <£> ticks
 ```
 
+## Beyond the monad
+
+Which other operations a stack gets is derived from its two layers, by one rule per capability
+(the table is in the generator; `docs/transformer-coverage.md` lists every stack against every
+capability):
+
+| Capability | Members | The stack gets it when |
+|---|---|---|
+| Reader | `ask`, `asks`, `local` | the outer layer is a `Reader` |
+| State | `get`, `gets`, `put`, `modify`, `state` | the outer layer is a `Stateful` |
+| Writer | `tell`, `listen`, `censor` | either layer is a `Writer` |
+| Errors | `throwError`, `catchError`, `mapError` (`mapLeft` for `Either`) | the inner layer is a `Result`, `Either` or `Optional` |
+| Alternative | `alt` / `<\|>`, `empty` | the inner layer can fall back (or the outer one, on compose-like stacks) |
+| Bifunctor | `bimap` | the inner layer is a `Result`, `Either` or `Validation` |
+| Zip | `zip`, `zipWith` | the stack is applicative |
+| Traversable | `traverse`, `sequence`, `foldMap` | both layers are traversable |
+| MFunctor | `hoistInner` | always (not on streams) |
+
+```swift
+let configuredRetries = ReaderTEither<Config, AppError, Int>.asks(\.retries)
+let recovered = ReaderTEither<Config, AppError, Int>.throwError(.missingToken)
+    .catchError { _ in .pure(0) }
+let fallback = recovered.rawValue(config)                      // .right(0)
+
+// Traversable: run an effect on every value, outer layer first, and collect it.
+let parsed = ArrayTOptional<String>(rawValue: ["1", nil, "3"])
+    .traverse { Int($0) }                                      // ArrayTOptional([1, nil, 3])?
+let total = ArrayTOptional<Int>(rawValue: [1, nil, 3]).foldMap { [$0] }   // [1, 3]
+```
+
+`hoistInner` is Haskell's `hoist`: it changes the inner layer with a natural transformation and
+keeps the outer one. Swift can't name the stack the new layer makes, so it returns the nested value
+and the lifting property wraps it again:
+
+```swift
+let maybeToken = ReaderTOptional<Config, String>(rawValue: Reader(\.token))
+let requiredToken: ReaderTEither<Config, AppError, String> = maybeToken
+    .hoistInner { $0.map(Either.right) ?? .left(.missingToken) }
+    .readerT
+```
+
+`traverse` collects into a concrete applicative, one overload per target: `Optional`, `Array`,
+`Result`, `Either` or `Validation`, whichever both layers' own `traverse` supports. Swift has no
+higher-kinded types, so there is no "any applicative" version.
+
 ## Escape hatches
 
-A stack only exposes the algebra (functor, applicative, monad). Everything else the underlying
+A stack exposes the algebra and the operations above. Everything else the underlying
 types can do (`Reader.local`, Combine's `receive(on:)`, `Either.mapLeft`, `Writer.censor`, …) is
 reached through one escape hatch per stack, a function `(O) -> O2` that gets the whole nested value
 and returns a new one, rewrapped as the same kind of stack (the type parameters can change):

@@ -575,6 +575,8 @@ func structFile(_ stack: Stack) -> String {
     if stack.implements(.alternative) { parts.append(alternativeExtension(stack)) }
     if stack.implements(.bifunctor), let bimap = bifunctorExtension(stack) { parts.append(bimap) }
     if stack.implements(.zip) { parts.append(zipExtension(stack)) }
+    if stack.implements(.traversable) { parts.append(traversableExtension(stack)) }
+    if stack.implements(.mfunctor) { parts.append(mfunctorExtension(stack)) }
     if stack.notStream, let errorSide = errorSideExtension(stack) { parts.append(errorSide) }
     parts.append(liftExtension(stack))
 
@@ -1495,6 +1497,154 @@ func zipExtension(_ stack: Stack) -> String {
     """
 }
 
+// MARK: - Traversable / Foldable
+
+/// An applicative a traversal can collect its effects in. Swift has no higher-kinded types, so each
+/// target is its own overload; the targets are the ones the base types already traverse into.
+enum TraverseTarget: CaseIterable {
+    case optional, array, result, either, validation
+
+    var name: String {
+        switch self {
+        case .optional: "an `Optional`"
+        case .array: "an `Array` (every combination)"
+        case .result: "a `Result` (stops at the first failure)"
+        case .either: "an `Either` (stops at the first `left`)"
+        case .validation: "a `Validation` (accumulates every failure)"
+        }
+    }
+
+    /// Generic parameters the target adds after `B`.
+    var generics: String {
+        switch self {
+        case .optional,
+             .array: ""
+        case .result: ", FE: Error"
+        case .either: ", FL: Sendable"
+        case .validation: ", FE: Semigroup"
+        }
+    }
+
+    func type(_ value: String) -> String {
+        switch self {
+        case .optional: "\(value)?"
+        case .array: "[\(value)]"
+        case .result: "Result<\(value), FE>"
+        case .either: "Either<FL, \(value)>"
+        case .validation: "Validation<FE, \(value)>"
+        }
+    }
+}
+
+extension Layer {
+    /// The applicatives this base type's own `traverse` overloads collect into (checked by `--check`).
+    var traverseTargets: [TraverseTarget] {
+        switch self {
+        case .array,
+             .optional,
+             .either,
+             .validation,
+             .writer: [.optional, .array, .result]
+        case .result: [.optional, .array, .either, .validation]
+        case .nonEmpty: [.optional, .result, .either, .validation]
+        default: []
+        }
+    }
+
+    /// `foldMap` of a value of this layer, with `fn` the per-element function.
+    func foldMap(_ value: String, _ fn: String) -> String {
+        switch self {
+        case .array: "\(value).reduce(M.identity) { M.combine($0, \(fn)($1)) }"
+        case .writer: "\(fn)(\(value).value)"
+        default: "\(value).foldMap(\(fn))"
+        }
+    }
+}
+
+func traversableExtension(_ stack: Stack) -> String {
+    let fb = stack.applied("B")
+    let targets = TraverseTarget.allCases.filter {
+        stack.outer.traverseTargets.contains($0) && stack.inner.traverseTargets.contains($0)
+    }
+    let traversals = targets.map { target in
+        let innerType = stack.iType()
+        let collected = target.type(stack.iType("B"))
+        // An optional array is the point of traversing an Array layer into Optional; one line, so the
+        // lint comment can sit above it without SwiftFormat re-indenting a chain.
+        let body = target == .optional && stack.inner == .array
+            ? """
+            // swiftlint:disable:next discouraged_optional_collection
+                    rawValue.traverse { (inner: \(innerType)) -> \(collected) in inner.traverse(fn) }.map { \(fb)(rawValue: $0) }
+            """
+            : """
+            rawValue
+                        .traverse { (inner: \(innerType)) -> \(collected) in inner.traverse(fn) }
+                        .map { \(fb)(rawValue: $0) }
+            """
+        return """
+            /// Runs `fn` on every value, outer layer first, and collects the effects in \(target.name).
+            /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+            /// - Parameter fn: The effectful function.
+            /// - Returns: The stack of results inside the collected effect.
+            func traverse<B: Sendable\(target.generics)>(_ fn: (A) -> \(target.type("B"))) -> \(target.type(fb)) {
+                \(body)
+            }
+
+            /// Turns a stack of effects into the effect of a stack.
+            /// sequence :: Applicative f => t (f b) -> f (t b)
+            func sequence<B: Sendable\(target.generics)>() -> \(target.type(fb)) where A == \(target.type("B")) {
+                traverse { $0 }
+            }
+        """
+    }
+    let innerFold = stack.inner.foldMap("$0", "fn")
+    let foldBody = switch stack.outer {
+    case .array: "rawValue.reduce(M.identity) { M.combine($0, \(stack.inner.foldMap("$1", "fn"))) }"
+    case .writer: stack.inner.foldMap("rawValue.value", "fn")
+    default: "rawValue.foldMap { \(innerFold) }"
+    }
+    return """
+    // MARK: - Traversable / Foldable
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+    \(traversals.joined(separator: "\n\n"))
+
+        /// Maps every value to a monoid and combines them, outer layer first.
+        /// foldMap :: Monoid m => (a -> m) -> t a -> m
+        /// - Parameter fn: Maps a value to the monoid.
+        /// - Returns: The combination, or `M.identity` when there is no value.
+        func foldMap<M: Monoid>(_ fn: (A) -> M) -> M {
+            \(foldBody)
+        }
+    }
+    """
+}
+
+// MARK: - MFunctor
+
+/// `hoist` changes one layer and keeps the other. Swift can't name the stack a new layer makes (no
+/// higher-kinded types), so it returns the nested value, and the lifting property (`.readerT`,
+/// `.arrayT`, …) picks the matching stack.
+func mfunctorExtension(_ stack: Stack) -> String {
+    let outerCtx = Array(stack.contextNames.prefix(stack.outer.outerParams.count))
+    let result = stack.outer.type(around: "I2", outerCtx, asInner: false)
+    return """
+    // MARK: - MFunctor
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+        /// transformation (it changes the layer, not the value inside it). Lift the result into the
+        /// stack of the new layers with its lifting property (`.\(stack.outer.liftName)`).
+        /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+        /// - Parameter nat: Turns the inner layer into another one.
+        /// - Returns: The nested value with the new inner layer.
+        func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> \(result) {
+            rawValue.map(nat)
+        }
+    }
+    """
+}
+
 // MARK: - Capabilities (#127)
 
 // Which operations each stack should have is derived here, not remembered. Each `Layer` states the facts
@@ -1566,7 +1716,7 @@ enum Capability: String, CaseIterable {
         switch self {
         case .running: "closure `init`, `run` (`eval`, `exec` for state)"
         case .monadTrans: "`liftOuter`, `liftInner`"
-        case .mfunctor: "`hoist`"
+        case .mfunctor: "`hoistInner`"
         case .monadReader: "`ask`, `asks`, `local`, `contramap`"
         case .monadState: "`get`, `gets`, `put`, `modify`, `state`"
         case .monadWriter: "`tell`, `listen`, `censor`"
@@ -1649,8 +1799,9 @@ extension Stack {
              .monadError,
              .alternative,
              .bifunctor,
-             .zip: notStream && composes(capability)
-        default: false
+             .zip,
+             .traversable,
+             .mfunctor: notStream && composes(capability)
         }
     }
 

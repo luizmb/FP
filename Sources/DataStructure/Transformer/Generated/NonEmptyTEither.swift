@@ -284,6 +284,64 @@ public extension NonEmptyTEither {
     }
 }
 
+// MARK: - Traversable / Foldable
+
+public extension NonEmptyTEither {
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Optional`.
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> B?) -> NonEmptyTEither<L, B>? {
+        rawValue
+            .traverse { (inner: Either<L, A>) -> Either<L, B>? in inner.traverse(fn) }
+            .map { NonEmptyTEither<L, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> NonEmptyTEither<L, B>? where A == B? {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Error>(_ fn: (A) -> Result<B, FE>) -> Result<NonEmptyTEither<L, B>, FE> {
+        rawValue
+            .traverse { (inner: Either<L, A>) -> Result<Either<L, B>, FE> in inner.traverse(fn) }
+            .map { NonEmptyTEither<L, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Error>() -> Result<NonEmptyTEither<L, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
+    /// Maps every value to a monoid and combines them, outer layer first.
+    /// foldMap :: Monoid m => (a -> m) -> t a -> m
+    /// - Parameter fn: Maps a value to the monoid.
+    /// - Returns: The combination, or `M.identity` when there is no value.
+    func foldMap<M: Monoid>(_ fn: (A) -> M) -> M {
+        rawValue.foldMap { $0.foldMap(fn) }
+    }
+}
+
+// MARK: - MFunctor
+
+public extension NonEmptyTEither {
+    /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+    /// transformation (it changes the layer, not the value inside it). Lift the result into the
+    /// stack of the new layers with its lifting property (`.nonEmptyT`).
+    /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+    /// - Parameter nat: Turns the inner layer into another one.
+    /// - Returns: The nested value with the new inner layer.
+    func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> NonEmpty<I2> {
+        rawValue.map(nat)
+    }
+}
+
 // MARK: - Error side
 
 public extension NonEmptyTEither {

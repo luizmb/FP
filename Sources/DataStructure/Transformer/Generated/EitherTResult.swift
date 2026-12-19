@@ -284,6 +284,64 @@ public extension EitherTResult where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Traversable / Foldable
+
+public extension EitherTResult where L: Sendable, A: Sendable {
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Optional`.
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> B?) -> EitherTResult<L, E, B>? {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> Result<B, E>? in inner.traverse(fn) }
+            .map { EitherTResult<L, E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> EitherTResult<L, E, B>? where A == B? {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Array` (every combination).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> [B]) -> [EitherTResult<L, E, B>] {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> [Result<B, E>] in inner.traverse(fn) }
+            .map { EitherTResult<L, E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> [EitherTResult<L, E, B>] where A == [B] {
+        traverse { $0 }
+    }
+
+    /// Maps every value to a monoid and combines them, outer layer first.
+    /// foldMap :: Monoid m => (a -> m) -> t a -> m
+    /// - Parameter fn: Maps a value to the monoid.
+    /// - Returns: The combination, or `M.identity` when there is no value.
+    func foldMap<M: Monoid>(_ fn: (A) -> M) -> M {
+        rawValue.foldMap { $0.foldMap(fn) }
+    }
+}
+
+// MARK: - MFunctor
+
+public extension EitherTResult where L: Sendable, A: Sendable {
+    /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+    /// transformation (it changes the layer, not the value inside it). Lift the result into the
+    /// stack of the new layers with its lifting property (`.eitherT`).
+    /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+    /// - Parameter nat: Turns the inner layer into another one.
+    /// - Returns: The nested value with the new inner layer.
+    func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> Either<L, I2> {
+        rawValue.map(nat)
+    }
+}
+
 // MARK: - Error side
 
 public extension EitherTResult where L: Sendable, A: Sendable {
