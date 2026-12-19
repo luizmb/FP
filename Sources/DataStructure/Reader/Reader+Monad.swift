@@ -7,7 +7,7 @@ public extension Reader {
     /// (>>=) :: m a -> (a -> m b) -> m b
     func flatMap<O1>(_ fn: @escaping @Sendable (Output) -> Reader<Environment, O1>) -> Reader<Environment, O1> {
         Reader<Environment, O1> { env in
-            fn(self.runReader(env)).runReader(env)
+            fn(self.run(env)).run(env)
         }
     }
 
@@ -49,7 +49,7 @@ public extension Reader {
         _ nested: Reader<Environment, Reader<Environment, O>>
     ) -> Reader<Environment, O> where Output == Reader<Environment, O> {
         Reader<Environment, O> { env in
-            nested.runReader(env).runReader(env)
+            nested.run(env).run(env)
         }
     }
 
@@ -75,7 +75,7 @@ public extension Reader {
     /// local :: (env -> env) -> m a -> m a
     func local(_ fn: @escaping @Sendable (Environment) -> Environment) -> Reader<Environment, Output> {
         Reader { env in
-            self.runReader(fn(env))
+            self.run(fn(env))
         }
     }
 }

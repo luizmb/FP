@@ -10,7 +10,7 @@ func applyStatefulValidation<S, E: Semigroup, A, B>(
     _ sa: Stateful<S, Validation<E, A>>
 ) -> Stateful<S, Validation<E, B>> {
     Stateful<S, Validation<E, B>> { s in
-        Validation.apply(sf.run(&s), sa.run(&s))
+        Validation.apply(sf.runInPlace(&s), sa.runInPlace(&s))
     }
 }
 
@@ -20,7 +20,7 @@ func liftA2StatefulValidation<S, E: Semigroup, A, B, C>(
 ) -> (Stateful<S, Validation<E, A>>, Stateful<S, Validation<E, B>>) -> Stateful<S, Validation<E, C>> {
     { sa, sb in
         Stateful<S, Validation<E, C>> { s in
-            Validation.liftA2(fn)(sa.run(&s), sb.run(&s))
+            Validation.liftA2(fn)(sa.runInPlace(&s), sb.runInPlace(&s))
         }
     }
 }
@@ -30,7 +30,7 @@ func seqRightStatefulValidation<S, E: Semigroup, A, B>(
     _ lhs: Stateful<S, Validation<E, A>>,
     _ rhs: Stateful<S, Validation<E, B>>
 ) -> Stateful<S, Validation<E, B>> {
-    Stateful<S, Validation<E, B>> { s in lhs.run(&s).seqRight(rhs.run(&s)) }
+    Stateful<S, Validation<E, B>> { s in lhs.runInPlace(&s).seqRight(rhs.runInPlace(&s)) }
 }
 
 /// `seqLeftStatefulValidation`.
@@ -38,5 +38,5 @@ func seqLeftStatefulValidation<S, E: Semigroup, A, B>(
     _ lhs: Stateful<S, Validation<E, A>>,
     _ rhs: Stateful<S, Validation<E, B>>
 ) -> Stateful<S, Validation<E, A>> {
-    Stateful<S, Validation<E, A>> { s in lhs.run(&s).seqLeft(rhs.run(&s)) }
+    Stateful<S, Validation<E, A>> { s in lhs.runInPlace(&s).seqLeft(rhs.runInPlace(&s)) }
 }

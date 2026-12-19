@@ -15,8 +15,8 @@ extension Stateful {
     ) -> Stateful<S, Writer<W, B>>
     where A == Writer<W, Inner> {
         Stateful<S, Writer<W, B>> { s in
-            let first = self.run(&s)
-            let second = fn(first.value).run(&s)
+            let first = self.runInPlace(&s)
+            let second = fn(first.value).runInPlace(&s)
             return Writer<W, B>(second.value, W.combine(first.log, second.log))
         }
     }

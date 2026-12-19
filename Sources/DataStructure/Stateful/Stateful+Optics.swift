@@ -40,12 +40,12 @@ public extension Lens {
     func zoom<Result>(_ s: Stateful<A, Result>) -> Stateful<S, Result> {
         Stateful<S, Result> { whole in
             var result: Result?
-            modifyMut(&whole) { part in result = s.run(&part) }
+            modifyMut(&whole) { part in result = s.runInPlace(&part) }
             // A lawful lens's modifyMut calls its body exactly once. Fall back to get/set for
             // a hand-built one that doesn't, rather than trapping.
             guard let result else {
                 var part = get(whole)
-                let fallback = s.run(&part)
+                let fallback = s.runInPlace(&part)
                 whole = set(whole, part)
                 return fallback
             }
@@ -62,7 +62,7 @@ public extension Prism {
     func zoom<Result>(_ s: Stateful<A, Result>) -> Stateful<S, Result?> {
         Stateful<S, Result?> { whole in
             var result: Result?
-            tryModifyMut(&whole) { part in result = s.run(&part) }
+            tryModifyMut(&whole) { part in result = s.runInPlace(&part) }
             return result
         }
     }
@@ -76,7 +76,7 @@ public extension AffineTraversal {
     func zoom<Result>(_ s: Stateful<A, Result>) -> Stateful<S, Result?> {
         Stateful<S, Result?> { whole in
             var result: Result?
-            tryModifyMut(&whole) { part in result = s.run(&part) }
+            tryModifyMut(&whole) { part in result = s.runInPlace(&part) }
             return result
         }
     }

@@ -10,7 +10,7 @@ func applyStatefulNonEmpty<S, A, B>(
     _ sa: Stateful<S, NonEmpty<A>>
 ) -> Stateful<S, NonEmpty<B>> {
     Stateful<S, NonEmpty<B>> { s in
-        NonEmpty.apply(sf.run(&s), sa.run(&s))
+        NonEmpty.apply(sf.runInPlace(&s), sa.runInPlace(&s))
     }
 }
 
@@ -20,7 +20,7 @@ func liftA2StatefulNonEmpty<S, A, B, C>(
 ) -> (Stateful<S, NonEmpty<A>>, Stateful<S, NonEmpty<B>>) -> Stateful<S, NonEmpty<C>> where A: Sendable {
     { sa, sb in
         Stateful<S, NonEmpty<C>> { s in
-            NonEmpty.liftA2(fn)(sa.run(&s), sb.run(&s))
+            NonEmpty.liftA2(fn)(sa.runInPlace(&s), sb.runInPlace(&s))
         }
     }
 }
@@ -30,7 +30,7 @@ func seqRightStatefulNonEmpty<S, A, B>(
     _ lhs: Stateful<S, NonEmpty<A>>,
     _ rhs: Stateful<S, NonEmpty<B>>
 ) -> Stateful<S, NonEmpty<B>> {
-    Stateful<S, NonEmpty<B>> { s in lhs.run(&s).seqRight(rhs.run(&s)) }
+    Stateful<S, NonEmpty<B>> { s in lhs.runInPlace(&s).seqRight(rhs.runInPlace(&s)) }
 }
 
 /// seqLeft for Stateful<S, NonEmpty>
@@ -38,5 +38,5 @@ func seqLeftStatefulNonEmpty<S, A, B>(
     _ lhs: Stateful<S, NonEmpty<A>>,
     _ rhs: Stateful<S, NonEmpty<B>>
 ) -> Stateful<S, NonEmpty<A>> {
-    Stateful<S, NonEmpty<A>> { s in lhs.run(&s).seqLeft(rhs.run(&s)) }
+    Stateful<S, NonEmpty<A>> { s in lhs.runInPlace(&s).seqLeft(rhs.runInPlace(&s)) }
 }

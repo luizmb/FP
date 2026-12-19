@@ -29,7 +29,7 @@ names and shapes everywhere. Monad transformers are concrete generated structs (
 | `Semigroup` | `Semigroup` | Same name, same law |
 | `Monoid` | `Monoid` | Same name, same law |
 | `newtype` | `Newtype<Tag, RawValue>` | Phantom-tagged wrapper instead of a language keyword |
-| `Gen a` (QuickCheck) | `Gen<R, A>` (`Stateful<R, A>`, `R: RandomNumberGenerator & Sendable`) | Composable random generator, run with an explicitly injected RNG: `gen.run(&rng)` |
+| `Gen a` (QuickCheck) | `Gen<R, A>` (`Stateful<R, A>`, `R: RandomNumberGenerator & Sendable`) | Composable random generator, run with an explicitly injected RNG: `gen.runInPlace(&rng)` |
 | `ReaderT r m a` / `ExceptT e m a` / `MaybeT m a` / `WriterT w m a` / `StateT s m a` | `ReaderTArray`, `PublisherTEither`, `StatefulTOptional`, … | The generated structs (see [Stacking Effects](#stacking-effects-monad-transformers)): lift with `.readerT` / `.publisherT` / …, unwrap with `.rawValue`; escape hatches `mapReaderT` / `mapExceptT` / `mapMaybeT` / `mapWriterT` / `mapStateT` |
 | `Validation e a` (validation package) | `Validation<E, A>` | Accumulating applicative, no monad |
 | `These a b` | `These<A, B>` | Inclusive-or |

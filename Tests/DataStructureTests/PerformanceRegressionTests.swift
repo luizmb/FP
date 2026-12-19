@@ -47,7 +47,7 @@ struct DataStructurePerformanceRegressionTests {
         var holder = Holder(items: Array(0..<1_000))
         let before = address(holder.items)
         let count = lens(\Holder.items).zoom(Stateful<[Int], Int> { items in items[0] = 42; return items.count })
-            .run(&holder)
+            .runInPlace(&holder)
         #expect(count == 1_000)
         #expect(holder.items[0] == 42)
         #expect(address(holder.items) == before)
@@ -56,7 +56,7 @@ struct DataStructurePerformanceRegressionTests {
     @Test func affineZoomOnAbsentFocusIsNil() {
         struct Box { var maybe: Int? }
         var box = Box(maybe: nil)
-        #expect(affineTraversal(\Box.maybe).zoom(Stateful<Int, Int> { $0 += 1; return $0 }).run(&box) == nil)
+        #expect(affineTraversal(\Box.maybe).zoom(Stateful<Int, Int> { $0 += 1; return $0 }).runInPlace(&box) == nil)
         #expect(box.maybe == nil)
     }
 }

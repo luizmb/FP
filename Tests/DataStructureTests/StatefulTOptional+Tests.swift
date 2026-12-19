@@ -29,7 +29,7 @@ import Testing
                 return .some("\(value)")
             })
         }
-        let (output, finalState) = result.rawValue.runStateful(5)
+        let (output, finalState) = result.rawValue.run(5)
         #expect(output == .some("5"))
         #expect(finalState == 11) // 5+1=6 from first, 6+5=11 from second
     }

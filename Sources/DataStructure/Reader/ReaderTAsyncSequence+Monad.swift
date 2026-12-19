@@ -13,9 +13,9 @@ extension Reader {
     ) -> Reader<Environment, AsyncThrowingFlatMapSequence<AsyncThrowingMapSequence<AsyncStream<A>, B>, B>>
     where Output == AsyncStream<A>, A: Sendable, Environment: Sendable {
         Reader<Environment, AsyncThrowingFlatMapSequence<AsyncThrowingMapSequence<AsyncStream<A>, B>, B>> { env in
-            let stream = self.runReader(env)
+            let stream = self.run(env)
             return stream.bind { element in
-                try await fn(element).runReader(env)
+                try await fn(element).run(env)
             }
         }
     }

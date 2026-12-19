@@ -13,7 +13,7 @@
     ) -> (AnyPublisher<Stateful<S, A>, E>, AnyPublisher<Stateful<S, B>, E>) -> AnyPublisher<Stateful<S, C>, E> {
         { pubA, pubB in
             pubA.concatMap { sa in
-                pubB.map { sb in Stateful<S, C> { s in fn(sa.run(&s), sb.run(&s)) } }
+                pubB.map { sb in Stateful<S, C> { s in fn(sa.runInPlace(&s), sb.runInPlace(&s)) } }
             }
         }
     }

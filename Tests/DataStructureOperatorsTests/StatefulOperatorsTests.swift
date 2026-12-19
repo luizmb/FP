@@ -66,7 +66,7 @@ import Testing
                 return "\(value)"
             }
         }
-        let (output, finalState) = result.runStateful(3)
+        let (output, finalState) = result.run(3)
         #expect(output == "3")
         #expect(finalState == 6)
     }

@@ -27,7 +27,7 @@ import Testing
         let env = Env(multiplier: 10)
         // eval: state starts at 2, run &s → v=2, state becomes 3, returns Reader{env in 10+2=12}
         // mapT applies fn: "12"
-        let (output, finalState) = mapped.rawValue.runStateful(2)
+        let (output, finalState) = mapped.rawValue.run(2)
         #expect(output(env) == "12")
         #expect(finalState == 3)
     }
@@ -94,7 +94,7 @@ import Testing
         let env = Env(multiplier: 3)
         // env.multiplier=3: first stateful: v=1, state→4, returns 1
         // continuation (same env): state *= 3 → 12, returns "1"
-        let (output, finalState) = result(env).runStateful(1)
+        let (output, finalState) = result(env).run(1)
         #expect(output == "1")
         #expect(finalState == 12)
     }

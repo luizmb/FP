@@ -12,7 +12,7 @@ let answer = Writer(42, ["computed the answer"])
 
 answer.value        // 42
 answer.log          // ["computed the answer"]
-answer.runWriter()  // (42, ["computed the answer"])
+answer.run()  // (42, ["computed the answer"])
 answer.evalWriter() // 42
 answer.execWriter() // ["computed the answer"]
 ```
@@ -114,7 +114,7 @@ let validate: @Sendable (Int) -> Writer<[String], Int> = { n in Writer(max(0, n)
 let format: @Sendable (Int) -> Writer<[String], String> = { n in Writer("Result: \(n)", ["formatted"]) }
 
 let pipeline = parse >=> validate >=> format
-pipeline("42").runWriter()  // ("Result: 42", ["parsed", "validated", "formatted"])
+pipeline("42").run()  // ("Result: 42", ["parsed", "validated", "formatted"])
 
 // Named function
 Writer<[String], Int>.kleisli(parse, validate)("42")
@@ -137,7 +137,7 @@ let program: Writer<[String], Int> =
     (Writer(42, ["computed"]) >>- { n in
         Writer<[String], Void>.tell(["result: \(n)"]) *> Writer<[String], Int>.pure(n)
     })
-program.runWriter()   // (42, ["start", "computed", "result: 42"])
+program.run()   // (42, ["start", "computed", "result: 42"])
 
 // listen — expose the log as part of the value
 Writer(42, ["a", "b"]).listen()   // Writer((42, ["a", "b"]), ["a", "b"])

@@ -368,6 +368,54 @@ public extension WriterTResult where A: Sendable {
         traverse { $0 }
     }
 
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Error>(_ fn: (A) -> Result<B, FE>) -> Result<WriterTResult<W, E, B>, FE> {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> Result<Result<B, E>, FE> in inner.traverse(fn) }
+            .map { WriterTResult<W, E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Error>() -> Result<WriterTResult<W, E, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Either` (stops at the first `left`).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FL: Sendable>(_ fn: (A) -> Either<FL, B>) -> Either<FL, WriterTResult<W, E, B>> {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> Either<FL, Result<B, E>> in inner.traverse(fn) }
+            .map { WriterTResult<W, E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FL: Sendable>() -> Either<FL, WriterTResult<W, E, B>> where A == Either<FL, B> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Validation` (accumulates every failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Semigroup>(_ fn: (A) -> Validation<FE, B>) -> Validation<FE, WriterTResult<W, E, B>> {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> Validation<FE, Result<B, E>> in inner.traverse(fn) }
+            .map { WriterTResult<W, E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Semigroup>() -> Validation<FE, WriterTResult<W, E, B>> where A == Validation<FE, B> {
+        traverse { $0 }
+    }
+
     /// Maps every value to a monoid and combines them, outer layer first.
     /// foldMap :: Monoid m => (a -> m) -> t a -> m
     /// - Parameter fn: Maps a value to the monoid.

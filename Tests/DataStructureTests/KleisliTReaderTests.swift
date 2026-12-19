@@ -168,7 +168,7 @@ import Testing
         let composed = ReaderTStateful<Env, Int, Int>.kleisli({ ReaderTStateful(scale($0)) }, { ReaderTStateful(describe($0)) })
 
         let env = Env(multiplier: 3)
-        let (value, state) = composed(2).rawValue(env).runStateful(0)
+        let (value, state) = composed(2).rawValue(env).run(0)
         #expect(value == "6")
         #expect(state == 31)
     }

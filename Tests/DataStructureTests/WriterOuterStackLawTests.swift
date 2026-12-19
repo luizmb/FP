@@ -268,7 +268,7 @@ private let appendLog: @Sendable (Log) -> Log = { $0 + ["hatch"] }
     private static let values: [Stack<Int>] = [Stack(Writer(Reader { $0 }, ["a"])), Stack(Writer(Reader { $0 * 3 }, ["b"]))]
 
     private static func observe(_ stack: Stack<Int>) -> [Int] {
-        [0, 1, 5].map(stack.rawValue.value.runReader) + [stack.rawValue.log.count]
+        [0, 1, 5].map(stack.rawValue.value.run) + [stack.rawValue.log.count]
     }
 
     @Test func functorLaws() {
@@ -289,14 +289,14 @@ private let appendLog: @Sendable (Log) -> Log = { $0 + ["hatch"] }
 
     @Test func liftingProperty() {
         let nested = Writer<Log, Reader<Int, Int>>(Reader { $0 + 1 }, ["a"])
-        #expect(nested.writerT.rawValue.value.runReader(1) == 2)
+        #expect(nested.writerT.rawValue.value.run(1) == 2)
         #expect(nested.writerT.rawValue.log == ["a"])
     }
 
     @Test func escapeHatch() {
         let stack = Stack<Int>(Writer(Reader { $0 }, ["a"]))
         let hatched = stack.mapWriterT { Writer($0.value, appendLog($0.log)) }.rawValue
-        #expect(hatched.value.runReader(4) == 4)
+        #expect(hatched.value.run(4) == 4)
         #expect(hatched.log == ["a", "hatch"])
     }
 }
@@ -315,7 +315,7 @@ private let appendLog: @Sendable (Log) -> Log = { $0 + ["hatch"] }
 
     private static func observe(_ stack: Stack<Int>) -> [Int] {
         [0, 4].flatMap { initial in
-            let (value, state) = stack.rawValue.value.runStateful(initial)
+            let (value, state) = stack.rawValue.value.run(initial)
             return [value, state]
         } + [stack.rawValue.log.count]
     }
@@ -338,14 +338,14 @@ private let appendLog: @Sendable (Log) -> Log = { $0 + ["hatch"] }
 
     @Test func liftingProperty() {
         let nested = Writer<Log, Stateful<Int, Int>>(Self.tick, ["a"])
-        #expect(nested.writerT.rawValue.value.runStateful(1) == (20, 2))
+        #expect(nested.writerT.rawValue.value.run(1) == (20, 2))
         #expect(nested.writerT.rawValue.log == ["a"])
     }
 
     @Test func escapeHatch() {
         let stack = Stack<Int>(Writer(Self.tick, ["a"]))
         let hatched = stack.mapWriterT { Writer($0.value, appendLog($0.log)) }.rawValue
-        #expect(hatched.value.runStateful(0) == (10, 1))
+        #expect(hatched.value.run(0) == (10, 1))
         #expect(hatched.log == ["a", "hatch"])
     }
 }

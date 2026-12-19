@@ -62,25 +62,25 @@ import Testing
     }
 
     @Test func bindForward() {
-        let (value, state) = (m >>- f).rawValue(3).runStateful(1)
+        let (value, state) = (m >>- f).rawValue(3).run(1)
         #expect(value == 5)
         #expect(state == 12)
     }
 
     @Test func bindFlipped() {
-        let (value, state) = (f -<< m).rawValue(3).runStateful(1)
+        let (value, state) = (f -<< m).rawValue(3).run(1)
         #expect(value == 5)
         #expect(state == 12)
     }
 
     @Test func kleisliForward() {
-        let (value, state) = (f >=> g)(7).rawValue(3).runStateful(2)
+        let (value, state) = (f >=> g)(7).rawValue(3).run(2)
         #expect(value == "8")
         #expect(state == 3)
     }
 
     @Test func kleisliReverse() {
-        let (value, state) = (g <=< f)(7).rawValue(3).runStateful(2)
+        let (value, state) = (g <=< f)(7).rawValue(3).run(2)
         #expect(value == "8")
         #expect(state == 3)
     }
@@ -107,25 +107,25 @@ import Testing
     }
 
     @Test func bindForward() {
-        let (writer, state) = (m >>- f).rawValue.runStateful(4)
+        let (writer, state) = (m >>- f).rawValue.run(4)
         #expect(writer == Writer(6, ["m", "f"]))
         #expect(state == 50)
     }
 
     @Test func bindFlipped() {
-        let (writer, state) = (f -<< m).rawValue.runStateful(4)
+        let (writer, state) = (f -<< m).rawValue.run(4)
         #expect(writer == Writer(6, ["m", "f"]))
         #expect(state == 50)
     }
 
     @Test func kleisliForward() {
-        let (writer, state) = (f >=> g)(2).rawValue.runStateful(1)
+        let (writer, state) = (f >=> g)(2).rawValue.run(1)
         #expect(writer == Writer("3", ["f", "g"]))
         #expect(state == 7)
     }
 
     @Test func kleisliReverse() {
-        let (writer, state) = (g <=< f)(2).rawValue.runStateful(1)
+        let (writer, state) = (g <=< f)(2).rawValue.run(1)
         #expect(writer == Writer("3", ["f", "g"]))
         #expect(state == 7)
     }

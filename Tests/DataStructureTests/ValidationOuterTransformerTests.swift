@@ -247,19 +247,19 @@ import Testing
 
     @Test func validationTReaderMap() {
         let stack = ValidationTReader<[String], String, Int>(.success(Reader { env in env.count }))
-        #expect(runReader(stack.map { $0 * 2 }) == .success(10))
+        #expect(run(stack.map { $0 * 2 }) == .success(10))
     }
 
     @Test func validationTReaderApplyAccumulatesErrors() {
         let vf = ValidationTReader<[String], String, @Sendable (Int) -> Int>(.failure(["e1"]))
         let va = ValidationTReader<[String], String, Int>(.failure(["e2"]))
-        #expect(runReader(ValidationTReader.apply(vf, va)) == .failure(["e1", "e2"]))
+        #expect(run(ValidationTReader.apply(vf, va)) == .failure(["e1", "e2"]))
     }
 
     @Test func validationTReaderApplySuccessSuccess() {
         let vf = ValidationTReader<[String], String, @Sendable (Int) -> Int>(.success(Reader(const(increment))))
         let va = ValidationTReader<[String], String, Int>(.success(Reader { env in env.count }))
-        #expect(runReader(ValidationTReader.apply(vf, va)) == .success(6))
+        #expect(run(ValidationTReader.apply(vf, va)) == .success(6))
     }
 
     @Test func validationTReaderFunctorLaws() {
@@ -268,8 +268,8 @@ import Testing
             .init(.failure(["e"]))
         ]
         for stack in stacks {
-            #expect(runReader(stack.map(id)) == runReader(stack))
-            #expect(runReader(stack.map(double).map(increment)) == runReader(stack.map { increment(double($0)) }))
+            #expect(run(stack.map(id)) == run(stack))
+            #expect(run(stack.map(double).map(increment)) == run(stack.map { increment(double($0)) }))
         }
     }
 
@@ -279,21 +279,21 @@ import Testing
             .init(.failure(["e"]))
         ]
         for stack in stacks {
-            #expect(runReader(ValidationTReader.apply(.pure(identityFn), stack)) == runReader(stack))
+            #expect(run(ValidationTReader.apply(.pure(identityFn), stack)) == run(stack))
         }
         let homomorphism = ValidationTReader<[String], String, Int>.apply(.pure(increment), .pure(4))
-        #expect(runReader(homomorphism) == runReader(ValidationTReader<[String], String, Int>.pure(increment(4))))
+        #expect(run(homomorphism) == run(ValidationTReader<[String], String, Int>.pure(increment(4))))
     }
 
     @Test func validationTReaderMapValidationT() {
         let stack = ValidationTReader<[String], String, Int>(.success(Reader { env in env.count }))
         let localised = stack.mapValidationT { $0.map { $0.local { $0 + "!" } } }
-        #expect(runReader(localised) == .success(6))
+        #expect(run(localised) == .success(6))
     }
 
     @Test func validationTReaderLifting() {
         let nested: Validation<[String], Reader<String, Int>> = .success(Reader { env in env.count })
-        #expect(runReader(nested.validationT) == .success(5))
+        #expect(run(nested.validationT) == .success(5))
     }
 
     // MARK: - ValidationTResult
@@ -356,36 +356,36 @@ import Testing
 
     @Test func validationTStatefulMap() {
         let stack = ValidationTStateful<[String], Int, Int>(.success(tick))
-        #expect(runStateful(stack.map { $0 * 2 }) == .success([2, 1]))
+        #expect(run(stack.map { $0 * 2 }) == .success([2, 1]))
     }
 
     @Test func validationTStatefulApplyAccumulatesErrors() {
         let vf = ValidationTStateful<[String], Int, @Sendable (Int) -> Int>(.failure(["e1"]))
         let va = ValidationTStateful<[String], Int, Int>(.failure(["e2"]))
-        #expect(runStateful(ValidationTStateful.apply(vf, va)) == .failure(["e1", "e2"]))
+        #expect(run(ValidationTStateful.apply(vf, va)) == .failure(["e1", "e2"]))
     }
 
     @Test func validationTStatefulApplySuccessSuccess() {
         let vf = ValidationTStateful<[String], Int, @Sendable (Int) -> Int>(.success(.pure(increment)))
         let va = ValidationTStateful<[String], Int, Int>(.success(tick))
-        #expect(runStateful(ValidationTStateful.apply(vf, va)) == .success([2, 1]))
+        #expect(run(ValidationTStateful.apply(vf, va)) == .success([2, 1]))
     }
 
     @Test func validationTStatefulFunctorLaws() {
         let stacks: [ValidationTStateful<[String], Int, Int>] = [.init(.success(tick)), .init(.failure(["e"]))]
         for stack in stacks {
-            #expect(runStateful(stack.map(id)) == runStateful(stack))
-            #expect(runStateful(stack.map(double).map(increment)) == runStateful(stack.map { increment(double($0)) }))
+            #expect(run(stack.map(id)) == run(stack))
+            #expect(run(stack.map(double).map(increment)) == run(stack.map { increment(double($0)) }))
         }
     }
 
     @Test func validationTStatefulApplicativeLaws() {
         let stacks: [ValidationTStateful<[String], Int, Int>] = [.init(.success(tick)), .init(.failure(["e"]))]
         for stack in stacks {
-            #expect(runStateful(ValidationTStateful.apply(.pure(identityFn), stack)) == runStateful(stack))
+            #expect(run(ValidationTStateful.apply(.pure(identityFn), stack)) == run(stack))
         }
         let homomorphism = ValidationTStateful<[String], Int, Int>.apply(.pure(increment), .pure(4))
-        #expect(runStateful(homomorphism) == runStateful(ValidationTStateful<[String], Int, Int>.pure(increment(4))))
+        #expect(run(homomorphism) == run(ValidationTStateful<[String], Int, Int>.pure(increment(4))))
     }
 
     @Test func validationTStatefulMapValidationT() {
@@ -396,7 +396,7 @@ import Testing
 
     @Test func validationTStatefulLifting() {
         let nested: Validation<[String], Stateful<Int, Int>> = .success(tick)
-        #expect(runStateful(nested.validationT) == .success([1, 1]))
+        #expect(run(nested.validationT) == .success([1, 1]))
     }
 
     // MARK: - ValidationTWriter
@@ -461,17 +461,17 @@ import Testing
     }
 
     /// Runs the inner Reader with the environment `"hello"`.
-    func runReader(_ stack: ValidationTReader<[String], String, Int>) -> Validation<[String], Int> {
+    func run(_ stack: ValidationTReader<[String], String, Int>) -> Validation<[String], Int> {
         stack.rawValue.map { $0("hello") }
     }
 
     /// Runs the inner Stateful from state `0`, observing `[value, finalState]`.
-    func runStateful(_ stack: ValidationTStateful<[String], Int, Int>) -> Validation<[String], [Int]> {
+    func run(_ stack: ValidationTStateful<[String], Int, Int>) -> Validation<[String], [Int]> {
         stack.rawValue.map(stateAndValue)
     }
 }
 
 /// Runs a Stateful from state `0`, observing `[value, finalState]`.
 private let stateAndValue: @Sendable (Stateful<Int, Int>) -> [Int] = { stateful in
-    [stateful.runStateful(0).0, stateful.runStateful(0).1]
+    [stateful.run(0).0, stateful.run(0).1]
 }

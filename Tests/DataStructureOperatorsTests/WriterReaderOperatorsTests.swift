@@ -9,7 +9,7 @@ import Testing
     @Test func readerTWriterMapOperator() {
         let r: Reader<Int, Writer<[String], Int>> = Reader { env in Writer(env, ["y"]) }
         let result = ({ $0 * 5 } <£> r.readerT).rawValue
-        let w = result.runReader(2)
+        let w = result.run(2)
         #expect(w.value == 10)
         #expect(w.log == ["y"])
     }
@@ -20,7 +20,7 @@ import Testing
             Reader { env in Writer("\(n + env)", ["inner"]) }.readerT
         }
         let result = (r.readerT >>- next).rawValue
-        let w = result.runReader(3)
+        let w = result.run(3)
         #expect(w.value == "6")
         #expect(w.log == ["outer", "inner"])
     }
@@ -30,7 +30,7 @@ import Testing
         let rf: Reader<Int, Writer<[String], @Sendable (Int) -> String>> = Reader(const(Writer(fn, ["fn"])))
         let ra: Reader<Int, Writer<[String], Int>> = Reader { env in Writer(env, ["val"]) }
         let result = (rf.readerT <*> ra.readerT).rawValue
-        let w = result.runReader(7)
+        let w = result.run(7)
         #expect(w.value == "7")
         #expect(w.log == ["fn", "val"])
     }
@@ -39,7 +39,7 @@ import Testing
         let lhs: Reader<Int, Writer<[String], Int>> = Reader(const(Writer(1, ["a"])))
         let rhs: Reader<Int, Writer<[String], String>> = Reader(const(Writer("hello", ["b"])))
         let result = (lhs.readerT *> rhs.readerT).rawValue
-        let w = result.runReader(0)
+        let w = result.run(0)
         #expect(w.value == "hello")
         #expect(w.log == ["a", "b"])
     }
@@ -48,7 +48,7 @@ import Testing
         let lhs: Reader<Int, Writer<[String], Int>> = Reader(const(Writer(99, ["a"])))
         let rhs: Reader<Int, Writer<[String], String>> = Reader(const(Writer("ignored", ["b"])))
         let result = (lhs.readerT <* rhs.readerT).rawValue
-        let w = result.runReader(0)
+        let w = result.run(0)
         #expect(w.value == 99)
         #expect(w.log == ["a", "b"])
     }

@@ -321,6 +321,38 @@ public extension ArrayTWriter where A: Sendable {
         traverse { $0 }
     }
 
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Either` (stops at the first `left`).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FL: Sendable>(_ fn: (A) -> Either<FL, B>) -> Either<FL, ArrayTWriter<W, B>> {
+        rawValue
+            .traverse { (inner: Writer<W, A>) -> Either<FL, Writer<W, B>> in inner.traverse(fn) }
+            .map { ArrayTWriter<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FL: Sendable>() -> Either<FL, ArrayTWriter<W, B>> where A == Either<FL, B> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Validation` (accumulates every failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Semigroup>(_ fn: (A) -> Validation<FE, B>) -> Validation<FE, ArrayTWriter<W, B>> {
+        rawValue
+            .traverse { (inner: Writer<W, A>) -> Validation<FE, Writer<W, B>> in inner.traverse(fn) }
+            .map { ArrayTWriter<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Semigroup>() -> Validation<FE, ArrayTWriter<W, B>> where A == Validation<FE, B> {
+        traverse { $0 }
+    }
+
     /// Maps every value to a monoid and combines them, outer layer first.
     /// foldMap :: Monoid m => (a -> m) -> t a -> m
     /// - Parameter fn: Maps a value to the monoid.

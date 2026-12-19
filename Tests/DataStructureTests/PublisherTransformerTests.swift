@@ -28,7 +28,7 @@
             mapped.sink(
                 receiveCompletion: ignore,
                 receiveValue: { stateful in
-                    let (value, state) = stateful.runStateful(10)
+                    let (value, state) = stateful.run(10)
                     capturedValue = value
                     capturedState = state
                 }
@@ -124,7 +124,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            mapped.rawValue.run(&state)
+            mapped.rawValue.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -143,7 +143,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            fmap(StatefulTPublisher(stateful)).rawValue.run(&state)
+            fmap(StatefulTPublisher(stateful)).rawValue.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -169,7 +169,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.run(&state)
+            result.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -193,7 +193,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.run(&state)
+            result.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -218,7 +218,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.run(&state)
+            result.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -243,7 +243,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.run(&state)
+            result.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)

@@ -60,7 +60,7 @@ public extension StatefulTAsyncStream {
     /// - Returns: The inner layer and the final state.
     func run(_ initial: S) -> (value: I, state: S) {
         var state = initial
-        let value = rawValue.run(&state)
+        let value = rawValue.runInPlace(&state)
         return (value, state)
     }
 
@@ -141,8 +141,8 @@ public extension StatefulTAsyncStream where S: Sendable, A: Sendable {
         { lhs, rhs in
             StatefulTAsyncStream<S, A>(
                 Stateful { state in
-                    let streamA = lhs.rawValue.run(&state)
-                    let streamB = rhs.rawValue.run(&state)
+                    let streamA = lhs.rawValue.runInPlace(&state)
+                    let streamB = rhs.rawValue.runInPlace(&state)
                     return AsyncStream<A>.liftA2(fn)(streamA, streamB)
                 }
             )

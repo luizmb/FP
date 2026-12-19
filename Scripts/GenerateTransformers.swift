@@ -380,8 +380,8 @@ let inventory: [Stack] = [
         .pure("Stateful<S, A>.pure(value).mapStateful { AsyncStream.just($0) }"),
         .liftA2("""
         Stateful { state in
-            let streamA = lhs.rawValue.run(&state)
-            let streamB = rhs.rawValue.run(&state)
+            let streamA = lhs.rawValue.runInPlace(&state)
+            let streamB = rhs.rawValue.runInPlace(&state)
             return AsyncStream<A>.liftA2(fn)(streamA, streamB)
         }
         """)
@@ -601,7 +601,7 @@ func readerExtension(_ stack: Stack) -> String {
         /// - Parameter env: The environment.
         /// - Returns: The inner layer.
         func run(_ env: Env) -> I {
-            rawValue.runReader(env)
+            rawValue.run(env)
         }
 
         /// Runs the stack against an environment, same as ``run(_:)``.
@@ -651,7 +651,7 @@ func statefulExtension(_ stack: Stack) -> String {
         /// - Returns: The inner layer and the final state.
         func run(_ initial: S) -> (value: I, state: S) {
             var state = initial
-            let value = rawValue.run(&state)
+            let value = rawValue.runInPlace(&state)
             return (value, state)
         }
 
@@ -1500,7 +1500,7 @@ func zipExtension(_ stack: Stack) -> String {
 // MARK: - Traversable / Foldable
 
 /// An applicative a traversal can collect its effects in. Swift has no higher-kinded types, so each
-/// target is its own overload; the targets are the ones the base types already traverse into.
+/// target is its own overload, on the base types and on the stacks alike.
 enum TraverseTarget: CaseIterable {
     case optional, array, result, either, validation
 
@@ -1525,6 +1525,9 @@ enum TraverseTarget: CaseIterable {
         }
     }
 
+    /// `Optional`, `Array` and `Result` are CoreFP types; `Either` and `Validation` live in DataStructure.
+    var isCore: Bool { [.optional, .array, .result].contains(self) }
+
     func type(_ value: String) -> String {
         switch self {
         case .optional: "\(value)?"
@@ -1537,18 +1540,10 @@ enum TraverseTarget: CaseIterable {
 }
 
 extension Layer {
-    /// The applicatives this base type's own `traverse` overloads collect into (checked by `--check`).
+    /// The applicatives this base type's own `traverse` overloads collect into: every target, for every
+    /// traversable layer (#127).
     var traverseTargets: [TraverseTarget] {
-        switch self {
-        case .array,
-             .optional,
-             .either,
-             .validation,
-             .writer: [.optional, .array, .result]
-        case .result: [.optional, .array, .either, .validation]
-        case .nonEmpty: [.optional, .result, .either, .validation]
-        default: []
-        }
+        facts.traversable ? TraverseTarget.allCases : []
     }
 
     /// `foldMap` of a value of this layer, with `fn` the per-element function.
@@ -1561,12 +1556,34 @@ extension Layer {
     }
 }
 
-func traversableExtension(_ stack: Stack) -> String {
-    let fb = stack.applied("B")
-    let targets = TraverseTarget.allCases.filter {
+/// The targets a stack traverses into, split by the module that can name them: a CoreFP stack's
+/// `Either` / `Validation` traversals go into DataStructure (`traversalsOutsideCore`).
+func traverseTargets(_ stack: Stack, core: Bool) -> [TraverseTarget] {
+    TraverseTarget.allCases.filter {
         stack.outer.traverseTargets.contains($0) && stack.inner.traverseTargets.contains($0)
+            && (!stack.isCore || $0.isCore == core)
     }
-    let traversals = targets.map { target in
+}
+
+/// `Either` / `Validation` traversals of a CoreFP stack, emitted in DataStructure.
+func traversalsOutsideCore(_ stack: Stack) -> String {
+    """
+    \(header)
+
+    import CoreFP
+
+    // MARK: - Traversable into DataStructure applicatives
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+    \(traversals(stack, traverseTargets(stack, core: false)).joined(separator: "\n\n"))
+    }
+
+    """
+}
+
+func traversals(_ stack: Stack, _ targets: [TraverseTarget]) -> [String] {
+    let fb = stack.applied("B")
+    return targets.map { target in
         let innerType = stack.iType()
         let collected = target.type(stack.iType("B"))
         // An optional array is the point of traversing an Array layer into Optional; one line, so the
@@ -1597,6 +1614,9 @@ func traversableExtension(_ stack: Stack) -> String {
             }
         """
     }
+}
+
+func traversableExtension(_ stack: Stack) -> String {
     let innerFold = stack.inner.foldMap("$0", "fn")
     let foldBody = switch stack.outer {
     case .array: "rawValue.reduce(M.identity) { M.combine($0, \(stack.inner.foldMap("$1", "fn"))) }"
@@ -1607,7 +1627,7 @@ func traversableExtension(_ stack: Stack) -> String {
     // MARK: - Traversable / Foldable
 
     \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
-    \(traversals.joined(separator: "\n\n"))
+    \(traversals(stack, traverseTargets(stack, core: true)).joined(separator: "\n\n"))
 
         /// Maps every value to a monoid and combines them, outer layer first.
         /// foldMap :: Monoid m => (a -> m) -> t a -> m
@@ -1868,7 +1888,40 @@ let forbiddenNames: [(layer: Layer, pattern: String, standard: String)] = [
     (.publisher, #"func mapRight\b"#, "mapError"),
     (.either, #"func mapRight\b"#, "map"),
     (.validation, #"func mapSuccess\b"#, "map"),
-    (.validation, #"func mapFailure\b"#, "mapError")
+    (.validation, #"func mapFailure\b"#, "mapError"),
+    (.reader, #"\brunReader\b"#, "run"),
+    (.stateful, #"\brunStateful\b"#, "run"),
+    (.writer, #"\brunWriter\b"#, "run")
+]
+
+/// Names the naming standard requires on the base types: a capability spelled the same way on a base
+/// type and on every stack that has it.
+let requiredNames: [(layer: Layer, pattern: String, name: String)] = [
+    (.reader, #"let run: "#, "run"),
+    (.reader, #"static var ask\b"#, "ask"),
+    (.reader, #"static func asks\b"#, "asks"),
+    (.reader, #"func local\b"#, "local"),
+    (.reader, #"func contramap\b"#, "contramap"),
+    (.stateful, #"func run\(_ initial"#, "run"),
+    (.stateful, #"func eval\b"#, "eval"),
+    (.stateful, #"func exec\b"#, "exec"),
+    (.stateful, #"static var get\b"#, "get"),
+    (.stateful, #"static func gets\b"#, "gets"),
+    (.stateful, #"static func put\b"#, "put"),
+    (.stateful, #"static func modify\b"#, "modify"),
+    (.stateful, #"static func state\b"#, "state"),
+    (.writer, #"func run\(\)"#, "run"),
+    (.writer, #"static func tell\b"#, "tell"),
+    (.writer, #"func listen\b"#, "listen"),
+    (.writer, #"func censor\b"#, "censor"),
+    (.result, #"static func throwError\b"#, "throwError"),
+    (.result, #"func catchError\b"#, "catchError"),
+    (.optional, #"static func throwError\b"#, "throwError"),
+    (.optional, #"func catchError\b"#, "catchError"),
+    (.either, #"static func throwError\b"#, "throwError"),
+    (.either, #"func catchError\b"#, "catchError"),
+    (.validation, #"func mapError\b"#, "mapError"),
+    (.either, #"func mapLeft\b"#, "mapLeft")
 ]
 
 /// Known violations, waiting for their rename. Listing one that's already fixed fails the check too.
@@ -1902,6 +1955,9 @@ func checkCapabilities() -> [String] {
                 problems.append("\(layer.name): `\(witness.pattern)` exists, but the table doesn't claim \(witness.fact)")
             }
         }
+    }
+    for rule in requiredNames where !matches(rule.pattern, in: sources(in: rule.layer.sourceFolders)) {
+        problems.append("\(rule.layer.name) is missing `\(rule.name)` from the naming standard")
     }
     var stillPending: Set<String> = []
     for rule in forbiddenNames {
@@ -1951,6 +2007,10 @@ for module in ["CoreFP", "DataStructure", "CoreFPOperators", "DataStructureOpera
 }
 
 for stack in inventory {
+    if stack.isCore, stack.implements(.traversable), !traverseTargets(stack, core: false).isEmpty {
+        let url = generatedDirectory("DataStructure").appendingPathComponent("\(stack.name)+Traversable.swift")
+        try traversalsOutsideCore(stack).write(to: url, atomically: true, encoding: .utf8)
+    }
     let structURL = generatedDirectory(stack.module).appendingPathComponent("\(stack.name).swift")
     try structFile(stack).write(to: structURL, atomically: true, encoding: .utf8)
     let operatorURL = generatedDirectory(stack.operatorModule).appendingPathComponent("\(stack.name)+Operators.swift")

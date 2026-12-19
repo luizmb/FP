@@ -54,7 +54,7 @@ where Input.SubSequence == Input {
     /// - Parameter input: The input; on return, what's left of it.
     /// - Returns: The parsed value or the failure.
     public func parse(_ input: inout Input) -> Result<A, E> {
-        rawValue.rawValue.run(&input)
+        rawValue.rawValue.runInPlace(&input)
     }
 
     /// Runs the parser on `input`.

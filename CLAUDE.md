@@ -100,8 +100,8 @@ The library is **Sendable-first**. Composition (functor / applicative / monad / 
 - **`inout` cannot be captured in `@Sendable` closures.** When `Stateful<S, A>` combinators need to run multiple sub-`Stateful`s, evaluate them *before* the `@Sendable` block, in left-to-right applicative order:
   ```swift
   Stateful<S, B> { s in
-      let f = sf.run(&s)  // first
-      let a = sa.run(&s)  // second
+      let f = sf.runInPlace(&s)  // first
+      let a = sa.runInPlace(&s)  // second
       return ...          // pure combine inside @Sendable body
   }
   ```

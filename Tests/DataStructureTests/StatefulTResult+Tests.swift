@@ -31,7 +31,7 @@ import Testing
                 return .success("\(value)")
             })
         }
-        let (output, finalState) = result.rawValue.runStateful(5)
+        let (output, finalState) = result.rawValue.run(5)
         #expect(output == .success("5"))
         #expect(finalState == 11) // 5+1=6, 6+5=11
     }

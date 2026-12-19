@@ -61,7 +61,7 @@ import Testing
                 return Writer("\(n)", ["inner"])
             })
         }
-        let (w, finalState) = result.rawValue.runStateful(5)
+        let (w, finalState) = result.rawValue.run(5)
         #expect(w.value == "5")
         #expect(w.log == ["outer", "inner"])
         #expect(finalState == 60)
@@ -77,7 +77,7 @@ import Testing
             return Writer(state, ["val"])
         }
         let result = StatefulTWriter.apply(sf.statefulT, sa.statefulT).rawValue
-        let (w, finalState) = result.runStateful(0)
+        let (w, finalState) = result.run(0)
         #expect(w.value == "11")
         #expect(w.log == ["fn", "val"])
         #expect(finalState == 11)

@@ -14,13 +14,13 @@ struct StatefulEndoMutBridgeTests {
 
     @Test func toStateful_preservesBehavior() {
         let e = EndoMut<[Int]> { xs in xs.sort() }
-        let (_, finalState) = e.toStateful().runStateful([3, 1, 2])
+        let (_, finalState) = e.toStateful().run([3, 1, 2])
         #expect(finalState == [1, 2, 3])
     }
 
     @Test func roundTrip_statefulToEndoMutToStateful() {
         let original = Stateful<Int, Void> { s in s += 10 }
-        let (_, state) = original.toEndoMut().toStateful().runStateful(5)
+        let (_, state) = original.toEndoMut().toStateful().run(5)
         #expect(state == 15)
     }
 

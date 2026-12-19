@@ -17,7 +17,7 @@ import Testing
                 return Writer("\(n)", ["inner"])
             })
         }
-        let (w, finalState) = result.rawValue.runStateful(5)
+        let (w, finalState) = result.rawValue.run(5)
         #expect(w.value == "5")
         #expect(w.log == ["outer", "inner"])
         #expect(finalState == 60)
@@ -33,7 +33,7 @@ import Testing
                 return Writer("\(n)", ["g"])
             })
         }
-        let (w, finalState) = (f >=> g)(4).rawValue.runStateful(1)
+        let (w, finalState) = (f >=> g)(4).rawValue.run(1)
         #expect(w.value == "5")
         #expect(w.log == ["f", "g"])
         #expect(finalState == 6)

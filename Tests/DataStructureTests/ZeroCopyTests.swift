@@ -77,7 +77,7 @@ struct PrismZoomZeroCopyTests {
             values[0] = 99
             return values.count
         })
-        let result = zoomed.run(&route)
+        let result = zoomed.runInPlace(&route)
         #expect(result == 1_000)
         #expect(route.list.flatMap(address) == before)
         #expect(route.list?.first == 99)

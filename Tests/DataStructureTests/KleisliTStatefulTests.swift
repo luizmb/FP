@@ -22,7 +22,7 @@ import Testing
             })
         }
 
-        let (value, finalState) = StatefulTEither.kleisli(fn1, fn2)(5).rawValue.runStateful(0)
+        let (value, finalState) = StatefulTEither.kleisli(fn1, fn2)(5).rawValue.run(0)
         #expect(value == .right("10"))
         #expect(finalState == 11)
 
@@ -32,7 +32,7 @@ import Testing
                 return .left("boom")
             })
         )
-        let (leftValue, leftState) = StatefulTEither.kleisli(failing, fn2)(5).rawValue.runStateful(0)
+        let (leftValue, leftState) = StatefulTEither.kleisli(failing, fn2)(5).rawValue.run(0)
         #expect(leftValue == .left("boom"))
         #expect(leftState == 1)
     }
@@ -53,7 +53,7 @@ import Testing
             })
         }
 
-        let (value, finalState) = StatefulTOptional.kleisli(fn1, fn2)(5).rawValue.runStateful(0)
+        let (value, finalState) = StatefulTOptional.kleisli(fn1, fn2)(5).rawValue.run(0)
         #expect(value == "10")
         #expect(finalState == 11)
 
@@ -63,7 +63,7 @@ import Testing
                 return nil
             })
         )
-        let (nilValue, nilState) = StatefulTOptional.kleisli(none, fn2)(5).rawValue.runStateful(0)
+        let (nilValue, nilState) = StatefulTOptional.kleisli(none, fn2)(5).rawValue.run(0)
         #expect(nilValue == nil)
         #expect(nilState == 1)
     }
@@ -84,7 +84,7 @@ import Testing
             })
         }
 
-        let (value, finalState) = StatefulTResult.kleisli(fn1, fn2)(5).rawValue.runStateful(0)
+        let (value, finalState) = StatefulTResult.kleisli(fn1, fn2)(5).rawValue.run(0)
         #expect(value == .success("10"))
         #expect(finalState == 11)
 
@@ -94,7 +94,7 @@ import Testing
                 return .failure(.failure)
             })
         )
-        let (failureValue, failureState) = StatefulTResult.kleisli(failing, fn2)(5).rawValue.runStateful(0)
+        let (failureValue, failureState) = StatefulTResult.kleisli(failing, fn2)(5).rawValue.run(0)
         #expect(failureValue == .failure(.failure))
         #expect(failureState == 1)
     }

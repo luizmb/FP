@@ -8,7 +8,7 @@ extension Stateful {
         _ fn: @escaping @Sendable (Inner) -> Stateful<S, B?>
     ) -> Stateful<S, B?> where A == Inner? {
         Stateful<S, B?> { s in
-            self.run(&s).flatMap { a in fn(a).run(&s) }
+            self.runInPlace(&s).flatMap { a in fn(a).runInPlace(&s) }
         }
     }
 

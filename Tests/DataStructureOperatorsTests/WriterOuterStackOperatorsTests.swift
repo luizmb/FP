@@ -38,9 +38,9 @@ private let dbl: @Sendable (Int) -> Int = { $0 * 2 }
 
     @Test func writerTReaderFunctorOperators() {
         let m = Writer<[String], Reader<Int, Int>>(Reader { $0 }, ["a"]).writerT
-        #expect((inc <£> m).rawValue.value.runReader(4) == 5)
-        #expect((m <&> inc).rawValue.value.runReader(4) == 5)
-        #expect((m £> 0).rawValue.value.runReader(4) == 0)
+        #expect((inc <£> m).rawValue.value.run(4) == 5)
+        #expect((m <&> inc).rawValue.value.run(4) == 5)
+        #expect((m £> 0).rawValue.value.run(4) == 0)
         #expect((0 <£ m).rawValue.log == ["a"])
     }
 

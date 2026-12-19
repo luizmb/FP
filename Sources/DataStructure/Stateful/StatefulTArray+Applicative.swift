@@ -10,8 +10,8 @@ func applyStatefulArray<S, A, B>(
     _ sa: Stateful<S, [A]>
 ) -> Stateful<S, [B]> {
     Stateful<S, [B]> { s in
-        let fns = sf.run(&s)
-        let values = sa.run(&s)
+        let fns = sf.runInPlace(&s)
+        let values = sa.runInPlace(&s)
         return fns.flatMap(values.map)
     }
 }
@@ -22,7 +22,7 @@ func liftA2StatefulArray<S, A, B, C>(
 ) -> (Stateful<S, [A]>, Stateful<S, [B]>) -> Stateful<S, [C]> {
     { sa, sb in
         Stateful<S, [C]> { s in
-            Array.liftA2(fn)(sa.run(&s), sb.run(&s))
+            Array.liftA2(fn)(sa.runInPlace(&s), sb.runInPlace(&s))
         }
     }
 }
@@ -32,7 +32,7 @@ func seqRightStatefulArray<S, A, B>(
     _ lhs: Stateful<S, [A]>,
     _ rhs: Stateful<S, [B]>
 ) -> Stateful<S, [B]> {
-    Stateful<S, [B]> { s in lhs.run(&s).seqRight(rhs.run(&s)) }
+    Stateful<S, [B]> { s in lhs.runInPlace(&s).seqRight(rhs.runInPlace(&s)) }
 }
 
 /// seqLeft for Stateful<S, Array>
@@ -40,5 +40,5 @@ func seqLeftStatefulArray<S, A, B>(
     _ lhs: Stateful<S, [A]>,
     _ rhs: Stateful<S, [B]>
 ) -> Stateful<S, [A]> {
-    Stateful<S, [A]> { s in lhs.run(&s).seqLeft(rhs.run(&s)) }
+    Stateful<S, [A]> { s in lhs.runInPlace(&s).seqLeft(rhs.runInPlace(&s)) }
 }

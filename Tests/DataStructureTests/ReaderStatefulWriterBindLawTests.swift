@@ -104,8 +104,8 @@ private func expectSameRS<A: Equatable>(
 ) {
     for env in environments {
         for initial in initialStates {
-            let (actualValue, actualState) = actual.rawValue(env).runStateful(initial)
-            let (expectedValue, expectedState) = expected.rawValue(env).runStateful(initial)
+            let (actualValue, actualState) = actual.rawValue(env).run(initial)
+            let (expectedValue, expectedState) = expected.rawValue(env).run(initial)
             #expect(actualValue == expectedValue, sourceLocation: sourceLocation)
             #expect(actualState == expectedState, sourceLocation: sourceLocation)
         }
@@ -199,7 +199,7 @@ private func expectSameRS<A: Equatable>(
                 }
             })
         }
-        let (value, finalState) = result.rawValue(3).runStateful(1)
+        let (value, finalState) = result.rawValue(3).run(1)
         #expect(value == "4/3")
         #expect(finalState == 12)
     }
@@ -232,8 +232,8 @@ private func expectSameSW<A: Equatable>(
     sourceLocation: SourceLocation = #_sourceLocation
 ) {
     for initial in initialStates {
-        let (actualWriter, actualState) = actual.rawValue.runStateful(initial)
-        let (expectedWriter, expectedState) = expected.rawValue.runStateful(initial)
+        let (actualWriter, actualState) = actual.rawValue.run(initial)
+        let (expectedWriter, expectedState) = expected.rawValue.run(initial)
         #expect(actualWriter == expectedWriter, sourceLocation: sourceLocation)
         #expect(actualState == expectedState, sourceLocation: sourceLocation)
     }
@@ -312,7 +312,7 @@ private func expectSameSW<A: Equatable>(
                 return Writer("\(a)", ["state was \(s / 10)"])
             }
         }
-        let (writer, finalState) = result.rawValue.runStateful(4)
+        let (writer, finalState) = result.rawValue.run(4)
         #expect(writer == Writer("5", ["start", "state was 5"]))
         #expect(finalState == 50)
     }

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+- **One `run` across the naming standard** (#127): `Reader.runReader` is now `run`,
+  `Stateful.runStateful(_:)` is now `run(_:)` (returning `(value:, state:)`, as the `Stateful`-outer
+  stacks do), and `Writer.runWriter()` is now `run()` (returning `(value:, log:)`). `Stateful`'s
+  stored `inout` function, which was `run`, is now `runInPlace` (`callAsFunction(&state)` still
+  calls it). `--check` rejects the old names.
 - **`Parser.next`, `Printer.next` and `Biparser.next` are now `token`** (Parsec's `anyToken`, the
   name #124 lists). (#124)
 - **`Semigroup.sconcat` takes the tail as `ArraySlice<Self>`** (was `[Self]`), so the default
@@ -24,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **The naming standard on the base types** (#127): `Stateful.state`, and `throwError` /
+  `catchError` on `Result`, `Optional` and `Either` (the names their stacks already use). Every
+  traversable base type (`Array`, `Optional`, `Result`, `Either`, `NonEmpty`, `Validation`,
+  `Writer`) now traverses into all five targets (`Optional`, `Array`, `Result`, `Either`,
+  `Validation`); the twelve missing pairs are added, and the stacks gain the matching overloads
+  (CoreFP stacks get their `Either` / `Validation` ones in DataStructure). `--check` now also
+  requires the standard names on each base type.
 - **`hoistInner` on every stack** (#127 step 6, Haskell's `hoist`). It changes the inner layer
   with a natural transformation and keeps the outer one, returning the nested value; the lifting
   property (`.readerT`, `.arrayT`, …) wraps it into the stack the new layers make. One generic

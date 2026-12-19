@@ -17,7 +17,7 @@ func liftA2ResultStateful<S, A, B, C, E: Error>(
     _ fn: @escaping @Sendable (A, B) -> C
 ) -> (Result<Stateful<S, A>, E>, Result<Stateful<S, B>, E>) -> Result<Stateful<S, C>, E> {
     { ra, rb in
-        ra.flatMap { sa in rb.map { sb in Stateful<S, C> { s in fn(sa.run(&s), sb.run(&s)) } } }
+        ra.flatMap { sa in rb.map { sb in Stateful<S, C> { s in fn(sa.runInPlace(&s), sb.runInPlace(&s)) } } }
     }
 }
 

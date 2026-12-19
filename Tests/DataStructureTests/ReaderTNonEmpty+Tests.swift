@@ -14,13 +14,13 @@ import Testing
         })
         let mapped = stack.map { $0 + 1 }
         let env = Env(factor: 3)
-        #expect(mapped.rawValue.runReader(env) == NonEmpty(head: 4, tail: [7]))
+        #expect(mapped.rawValue.run(env) == NonEmpty(head: 4, tail: [7]))
     }
 
     @Test func fmap_curried() {
         let stack = ReaderTNonEmpty(Reader<Env, NonEmpty<Int>> { env in NonEmpty(head: env.factor) })
         let mapped = ReaderTNonEmpty<Env, Int>.fmap { $0 * 2 }(stack)
-        #expect(mapped.rawValue.runReader(Env(factor: 5)) == NonEmpty(head: 10))
+        #expect(mapped.rawValue.run(Env(factor: 5)) == NonEmpty(head: 10))
     }
 
     // MARK: - ReaderTNonEmpty — flatMap (monad)
@@ -31,7 +31,7 @@ import Testing
             ReaderTNonEmpty(Reader { env in NonEmpty(head: n * env.factor) })
         }
         let env = Env(factor: 10)
-        #expect(result.rawValue.runReader(env) == NonEmpty(head: 10, tail: [20, 30]))
+        #expect(result.rawValue.run(env) == NonEmpty(head: 10, tail: [20, 30]))
     }
 
     @Test func flatMap_concatenates_in_order() {
@@ -39,7 +39,7 @@ import Testing
         let result = stack.flatMap { n -> ReaderTNonEmpty<Env, Int> in
             ReaderTNonEmpty(Reader { env in NonEmpty(head: n, tail: [n * env.factor]) })
         }
-        #expect(result.rawValue.runReader(Env(factor: 10)) == NonEmpty(head: 1, tail: [10, 2, 20]))
+        #expect(result.rawValue.run(Env(factor: 10)) == NonEmpty(head: 1, tail: [10, 2, 20]))
     }
 
     @Test func bind_curried() {
@@ -47,6 +47,6 @@ import Testing
         let bound = ReaderTNonEmpty<Env, Int>.bind { n -> ReaderTNonEmpty<Env, Int> in
             ReaderTNonEmpty(Reader(const(NonEmpty(head: n + 1))))
         }(stack)
-        #expect(bound.rawValue.runReader(Env(factor: 4)) == NonEmpty(head: 5))
+        #expect(bound.rawValue.run(Env(factor: 4)) == NonEmpty(head: 5))
     }
 }

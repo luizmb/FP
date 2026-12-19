@@ -59,7 +59,7 @@ public extension ReaderTAsyncStream {
     /// - Parameter env: The environment.
     /// - Returns: The inner layer.
     func run(_ env: Env) -> I {
-        rawValue.runReader(env)
+        rawValue.run(env)
     }
 
     /// Runs the stack against an environment, same as ``run(_:)``.
