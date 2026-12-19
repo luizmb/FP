@@ -61,3 +61,11 @@ public func <* <L: Sendable, E: Semigroup, A: Sendable, B: Sendable>(
 ) -> EitherTValidation<L, E, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: EitherTValidation a -> EitherTValidation a -> EitherTValidation a
+public func <|> <L: Sendable, E: Semigroup, A: Sendable>(
+    _ lhs: EitherTValidation<L, E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTValidation<L, E, A>
+) -> EitherTValidation<L, E, A> {
+    EitherTValidation<L, E, A>.alt(lhs, rhs())
+}

@@ -143,6 +143,61 @@ public extension EitherTValidation where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension EitherTValidation where L: Sendable, A: Sendable {
+    /// Choice. Combines the two with `Either.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: EitherTValidation<L, E, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> EitherTValidation<L, E, A>
+    ) -> EitherTValidation<L, E, A> {
+        EitherTValidation<L, E, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Bifunctor
+
+public extension EitherTValidation where L: Sendable, A: Sendable {
+    /// Maps both sides of the inner Validation at once, in the same argument order as `Validation.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<E2: Semigroup, B: Sendable>(
+        _ errorFn: @escaping @Sendable (E) -> E2,
+        _ valueFn: @escaping @Sendable (A) -> B
+    ) -> EitherTValidation<L, E2, B> {
+        EitherTValidation<L, E2, B>(rawValue.map { $0.bimap(errorFn, valueFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension EitherTValidation where L: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: EitherTValidation<L, E, B>) -> EitherTValidation<L, E, (A, B)> {
+        EitherTValidation<L, E, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: EitherTValidation<L, E, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> EitherTValidation<L, E, C> {
+        EitherTValidation<L, E, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension EitherTValidation where L: Sendable, A: Sendable {

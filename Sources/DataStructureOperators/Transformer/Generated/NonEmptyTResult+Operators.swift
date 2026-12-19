@@ -93,3 +93,11 @@ public func <=< <E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> NonEmptyTResult<E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: NonEmptyTResult a -> NonEmptyTResult a -> NonEmptyTResult a
+public func <|> <E: Error, A: Sendable>(
+    _ lhs: NonEmptyTResult<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> NonEmptyTResult<E, A>
+) -> NonEmptyTResult<E, A> {
+    NonEmptyTResult<E, A>.alt(lhs, rhs())
+}

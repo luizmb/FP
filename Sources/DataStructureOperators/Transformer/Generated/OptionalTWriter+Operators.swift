@@ -93,3 +93,11 @@ public func <=< <W: Monoid, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> OptionalTWriter<W, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: OptionalTWriter a -> OptionalTWriter a -> OptionalTWriter a
+public func <|> <W: Monoid, A: Sendable>(
+    _ lhs: OptionalTWriter<W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> OptionalTWriter<W, A>
+) -> OptionalTWriter<W, A> {
+    OptionalTWriter<W, A>.alt(lhs, rhs())
+}

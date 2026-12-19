@@ -93,3 +93,11 @@ public func <=< <W: Monoid, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ArrayTWriter<W, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ArrayTWriter a -> ArrayTWriter a -> ArrayTWriter a
+public func <|> <W: Monoid, A: Sendable>(
+    _ lhs: ArrayTWriter<W, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ArrayTWriter<W, A>
+) -> ArrayTWriter<W, A> {
+    ArrayTWriter<W, A>.alt(lhs, rhs())
+}

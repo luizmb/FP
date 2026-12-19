@@ -143,6 +143,48 @@ public extension ResultTStateful where S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ResultTStateful where S: Sendable, A: Sendable {
+    /// Choice. Combines the two with `Result.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ResultTStateful<E, S, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ResultTStateful<E, S, A>
+    ) -> ResultTStateful<E, S, A> {
+        ResultTStateful<E, S, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Zip
+
+public extension ResultTStateful where S: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ResultTStateful<E, S, B>) -> ResultTStateful<E, S, (A, B)> {
+        ResultTStateful<E, S, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ResultTStateful<E, S, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ResultTStateful<E, S, C> {
+        ResultTStateful<E, S, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Result where Success: StatefulLike {

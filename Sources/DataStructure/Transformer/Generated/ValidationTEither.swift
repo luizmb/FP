@@ -143,6 +143,61 @@ public extension ValidationTEither where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ValidationTEither where L: Sendable, A: Sendable {
+    /// Choice. Combines the two with `Validation.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ValidationTEither<E, L, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ValidationTEither<E, L, A>
+    ) -> ValidationTEither<E, L, A> {
+        ValidationTEither<E, L, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Bifunctor
+
+public extension ValidationTEither where L: Sendable, A: Sendable {
+    /// Maps both sides of the inner Either at once, in the same argument order as `Either.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<L2: Sendable, B: Sendable>(
+        _ leftFn: @escaping @Sendable (L) -> L2,
+        _ rightFn: @escaping @Sendable (A) -> B
+    ) -> ValidationTEither<E, L2, B> {
+        ValidationTEither<E, L2, B>(rawValue.map { $0.bimap(leftFn, rightFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension ValidationTEither where L: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ValidationTEither<E, L, B>) -> ValidationTEither<E, L, (A, B)> {
+        ValidationTEither<E, L, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ValidationTEither<E, L, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ValidationTEither<E, L, C> {
+        ValidationTEither<E, L, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension ValidationTEither where L: Sendable, A: Sendable {

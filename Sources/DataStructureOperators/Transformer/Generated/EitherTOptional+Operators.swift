@@ -93,3 +93,11 @@ public func <=< <L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> EitherTOptional<L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: EitherTOptional a -> EitherTOptional a -> EitherTOptional a
+public func <|> <L: Sendable, A: Sendable>(
+    _ lhs: EitherTOptional<L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTOptional<L, A>
+) -> EitherTOptional<L, A> {
+    EitherTOptional<L, A>.alt(lhs, rhs())
+}

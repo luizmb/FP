@@ -235,6 +235,69 @@ public extension StatefulTValidation where S: Sendable, A == Void {
     }
 }
 
+// MARK: - Alternative
+
+public extension StatefulTValidation where S: Sendable, A: Sendable {
+    /// Choice. Runs `lhs`; where its Validation value failed, runs `rhs` and combines with `Validation.alt`.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: StatefulTValidation<S, E, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> StatefulTValidation<S, E, A>
+    ) -> StatefulTValidation<S, E, A> {
+        StatefulTValidation<S, E, A>(lhs.rawValue.flatMap { left in
+            switch left {
+            case .success:
+                O.pure(left)
+
+            default:
+                rhs().rawValue.map { right in I.alt(left, right) }
+            }
+        })
+    }
+}
+
+// MARK: - Bifunctor
+
+public extension StatefulTValidation where S: Sendable, A: Sendable {
+    /// Maps both sides of the inner Validation at once, in the same argument order as `Validation.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<E2: Semigroup, B: Sendable>(
+        _ errorFn: @escaping @Sendable (E) -> E2,
+        _ valueFn: @escaping @Sendable (A) -> B
+    ) -> StatefulTValidation<S, E2, B> {
+        StatefulTValidation<S, E2, B>(rawValue.map { $0.bimap(errorFn, valueFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension StatefulTValidation where S: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: StatefulTValidation<S, E, B>) -> StatefulTValidation<S, E, (A, B)> {
+        StatefulTValidation<S, E, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: StatefulTValidation<S, E, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> StatefulTValidation<S, E, C> {
+        StatefulTValidation<S, E, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension StatefulTValidation where S: Sendable, A: Sendable {

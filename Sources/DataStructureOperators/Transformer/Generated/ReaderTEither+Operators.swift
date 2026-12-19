@@ -93,3 +93,11 @@ public func <=< <Env: Sendable, L: Sendable, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ReaderTEither<Env, L, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ReaderTEither a -> ReaderTEither a -> ReaderTEither a
+public func <|> <Env: Sendable, L: Sendable, A: Sendable>(
+    _ lhs: ReaderTEither<Env, L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ReaderTEither<Env, L, A>
+) -> ReaderTEither<Env, L, A> {
+    ReaderTEither<Env, L, A>.alt(lhs, rhs())
+}

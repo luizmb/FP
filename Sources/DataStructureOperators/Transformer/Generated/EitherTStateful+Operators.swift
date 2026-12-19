@@ -61,3 +61,11 @@ public func <* <L: Sendable, S: Sendable, A: Sendable, B: Sendable>(
 ) -> EitherTStateful<L, S, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: EitherTStateful a -> EitherTStateful a -> EitherTStateful a
+public func <|> <L: Sendable, S: Sendable, A: Sendable>(
+    _ lhs: EitherTStateful<L, S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTStateful<L, S, A>
+) -> EitherTStateful<L, S, A> {
+    EitherTStateful<L, S, A>.alt(lhs, rhs())
+}

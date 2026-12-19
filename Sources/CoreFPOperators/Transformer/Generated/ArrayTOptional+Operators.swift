@@ -91,3 +91,11 @@ public func <=< <A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ArrayTOptional<B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ArrayTOptional a -> ArrayTOptional a -> ArrayTOptional a
+public func <|> <A: Sendable>(
+    _ lhs: ArrayTOptional<A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ArrayTOptional<A>
+) -> ArrayTOptional<A> {
+    ArrayTOptional<A>.alt(lhs, rhs())
+}

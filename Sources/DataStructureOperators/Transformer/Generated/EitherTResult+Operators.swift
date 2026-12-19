@@ -93,3 +93,11 @@ public func <=< <L: Sendable, E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> EitherTResult<L, E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: EitherTResult a -> EitherTResult a -> EitherTResult a
+public func <|> <L: Sendable, E: Error, A: Sendable>(
+    _ lhs: EitherTResult<L, E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTResult<L, E, A>
+) -> EitherTResult<L, E, A> {
+    EitherTResult<L, E, A>.alt(lhs, rhs())
+}

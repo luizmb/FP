@@ -143,6 +143,61 @@ public extension ValidationTResult where A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ValidationTResult where A: Sendable {
+    /// Choice. Combines the two with `Validation.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ValidationTResult<E, Err, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ValidationTResult<E, Err, A>
+    ) -> ValidationTResult<E, Err, A> {
+        ValidationTResult<E, Err, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Bifunctor
+
+public extension ValidationTResult where A: Sendable {
+    /// Maps both sides of the inner Result at once, in the same argument order as `Result.bimap`.
+    /// bimap :: (a -> b) -> (c -> d) -> t a c -> t b d
+    func bimap<B: Sendable, Err2: Error>(
+        _ valueFn: @escaping @Sendable (A) -> B,
+        _ errorFn: @escaping @Sendable (Err) -> Err2
+    ) -> ValidationTResult<E, Err2, B> {
+        ValidationTResult<E, Err2, B>(rawValue.map { $0.bimap(valueFn, errorFn) })
+    }
+}
+
+// MARK: - Zip
+
+public extension ValidationTResult where A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ValidationTResult<E, Err, B>) -> ValidationTResult<E, Err, (A, B)> {
+        ValidationTResult<E, Err, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ValidationTResult<E, Err, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ValidationTResult<E, Err, C> {
+        ValidationTResult<E, Err, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Error side
 
 public extension ValidationTResult where A: Sendable {

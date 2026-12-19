@@ -293,6 +293,62 @@ public extension ReaderTOptional where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ReaderTOptional where Env: Sendable, A: Sendable {
+    /// Choice. Runs `lhs`; where its Optional value failed, runs `rhs` and combines with `Optional.alt`.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ReaderTOptional<Env, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ReaderTOptional<Env, A>
+    ) -> ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A>(lhs.rawValue.flatMap { left in
+            switch left {
+            case .some:
+                O.pure(left)
+
+            default:
+                rhs().rawValue.map { right in I.alt(left, right) }
+            }
+        })
+    }
+
+    /// The identity of ``alt(_:_:)``: no value.
+    /// empty :: f a
+    static var empty: ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A>(O.pure(nil))
+    }
+}
+
+// MARK: - Zip
+
+public extension ReaderTOptional where Env: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ReaderTOptional<Env, B>) -> ReaderTOptional<Env, (A, B)> {
+        ReaderTOptional<Env, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ReaderTOptional<Env, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ReaderTOptional<Env, C> {
+        ReaderTOptional<Env, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: OptionalLike {

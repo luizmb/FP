@@ -222,6 +222,48 @@ public extension ResultTWriter where A == Void {
     }
 }
 
+// MARK: - Alternative
+
+public extension ResultTWriter where A: Sendable {
+    /// Choice. Combines the two with `Result.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ResultTWriter<E, W, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ResultTWriter<E, W, A>
+    ) -> ResultTWriter<E, W, A> {
+        ResultTWriter<E, W, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Zip
+
+public extension ResultTWriter where A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ResultTWriter<E, W, B>) -> ResultTWriter<E, W, (A, B)> {
+        ResultTWriter<E, W, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ResultTWriter<E, W, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ResultTWriter<E, W, C> {
+        ResultTWriter<E, W, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Result where Success: WriterLike {

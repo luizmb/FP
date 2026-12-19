@@ -61,3 +61,11 @@ public func <* <E: Semigroup, A: Sendable, B: Sendable>(
 ) -> ValidationTOptional<E, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ValidationTOptional a -> ValidationTOptional a -> ValidationTOptional a
+public func <|> <E: Semigroup, A: Sendable>(
+    _ lhs: ValidationTOptional<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ValidationTOptional<E, A>
+) -> ValidationTOptional<E, A> {
+    ValidationTOptional<E, A>.alt(lhs, rhs())
+}

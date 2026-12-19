@@ -91,3 +91,11 @@ public func <=< <E: Error, A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> ArrayTResult<E, B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: ArrayTResult a -> ArrayTResult a -> ArrayTResult a
+public func <|> <E: Error, A: Sendable>(
+    _ lhs: ArrayTResult<E, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ArrayTResult<E, A>
+) -> ArrayTResult<E, A> {
+    ArrayTResult<E, A>.alt(lhs, rhs())
+}

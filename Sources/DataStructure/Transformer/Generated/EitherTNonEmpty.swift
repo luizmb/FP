@@ -143,6 +143,48 @@ public extension EitherTNonEmpty where L: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension EitherTNonEmpty where L: Sendable {
+    /// Choice. Combines the two with `Either.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: EitherTNonEmpty<L, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> EitherTNonEmpty<L, A>
+    ) -> EitherTNonEmpty<L, A> {
+        EitherTNonEmpty<L, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Zip
+
+public extension EitherTNonEmpty where L: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: EitherTNonEmpty<L, B>) -> EitherTNonEmpty<L, (A, B)> {
+        EitherTNonEmpty<L, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: EitherTNonEmpty<L, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> EitherTNonEmpty<L, C> {
+        EitherTNonEmpty<L, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Either where B: NonEmptyLike, B.Element: Sendable {

@@ -143,6 +143,48 @@ public extension ValidationTStateful where S: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Alternative
+
+public extension ValidationTStateful where S: Sendable, A: Sendable {
+    /// Choice. Combines the two with `Validation.alt` on the outer layer.
+    /// (<|>) :: f a -> f a -> f a
+    /// - Parameters:
+    ///   - lhs: The first choice.
+    ///   - rhs: The fallback, built only when needed.
+    /// - Returns: The combined stack.
+    static func alt(
+        _ lhs: ValidationTStateful<E, S, A>,
+        _ rhs: @autoclosure @escaping @Sendable () -> ValidationTStateful<E, S, A>
+    ) -> ValidationTStateful<E, S, A> {
+        ValidationTStateful<E, S, A>(O.alt(lhs.rawValue, rhs().rawValue))
+    }
+}
+
+// MARK: - Zip
+
+public extension ValidationTStateful where S: Sendable, A: Sendable {
+    /// Pairs the values of two stacks (applicative, left to right).
+    /// zip :: f a -> f b -> f (a, b)
+    /// - Parameter other: The second stack.
+    /// - Returns: The stack holding both values.
+    func zip<B: Sendable>(_ other: ValidationTStateful<E, S, B>) -> ValidationTStateful<E, S, (A, B)> {
+        ValidationTStateful<E, S, (A, B)>.liftA2 { ($0, $1) }(self, other)
+    }
+
+    /// Combines the values of two stacks with `fn` (applicative, left to right).
+    /// zipWith :: (a -> b -> c) -> f a -> f b -> f c
+    /// - Parameters:
+    ///   - other: The second stack.
+    ///   - fn: Combines the two values.
+    /// - Returns: The stack holding the combined value.
+    func zipWith<B: Sendable, C: Sendable>(
+        _ other: ValidationTStateful<E, S, B>,
+        _ fn: @escaping @Sendable (A, B) -> C
+    ) -> ValidationTStateful<E, S, C> {
+        ValidationTStateful<E, S, C>.liftA2(fn)(self, other)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Validation where A: StatefulLike {

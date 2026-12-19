@@ -61,3 +61,11 @@ public func <* <L: Sendable, A: Sendable, B: Sendable>(
 ) -> EitherTNonEmpty<L, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: EitherTNonEmpty a -> EitherTNonEmpty a -> EitherTNonEmpty a
+public func <|> <L: Sendable, A: Sendable>(
+    _ lhs: EitherTNonEmpty<L, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> EitherTNonEmpty<L, A>
+) -> EitherTNonEmpty<L, A> {
+    EitherTNonEmpty<L, A>.alt(lhs, rhs())
+}

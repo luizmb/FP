@@ -61,3 +61,11 @@ public func <* <S: Sendable, A: Sendable, B: Sendable>(
 ) -> ArrayTStateful<S, A> {
     lhs.seqLeft(rhs)
 }
+
+/// (<|>) :: ArrayTStateful a -> ArrayTStateful a -> ArrayTStateful a
+public func <|> <S: Sendable, A: Sendable>(
+    _ lhs: ArrayTStateful<S, A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> ArrayTStateful<S, A>
+) -> ArrayTStateful<S, A> {
+    ArrayTStateful<S, A>.alt(lhs, rhs())
+}

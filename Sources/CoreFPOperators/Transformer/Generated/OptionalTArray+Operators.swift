@@ -91,3 +91,11 @@ public func <=< <A0, A: Sendable, B: Sendable>(
 ) -> @Sendable (A0) -> OptionalTArray<B> {
     fn1 >=> fn2
 }
+
+/// (<|>) :: OptionalTArray a -> OptionalTArray a -> OptionalTArray a
+public func <|> <A: Sendable>(
+    _ lhs: OptionalTArray<A>,
+    _ rhs: @autoclosure @escaping @Sendable () -> OptionalTArray<A>
+) -> OptionalTArray<A> {
+    OptionalTArray<A>.alt(lhs, rhs())
+}
