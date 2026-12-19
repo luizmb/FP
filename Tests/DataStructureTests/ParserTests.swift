@@ -18,8 +18,8 @@ private let power: IntOperation = { base, exponent in (0 ..< exponent).reduce(1)
 
 /// Offset of a failure in `text`, for readable expectations.
 private func offset(_ result: Result<some Any, ParseError<String.Index>>, in text: String) -> Int? {
-    guard case let .failure(error) = result else { return nil }
-    return text.distance(from: text.startIndex, to: error.position)
+    guard case let .failure(error) = result, let position = error.position else { return nil }
+    return text.distance(from: text.startIndex, to: position)
 }
 
 private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [String] {
@@ -137,6 +137,8 @@ private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [
     @Test func furthestFailureWins() {
         #expect(ParseError.combine(ParseError(at: 1, expected: ["a"]), ParseError(at: 3, expected: ["b"])).expected == ["b"])
         #expect(ParseError.combine(ParseError(at: 3, expected: ["a"]), ParseError(at: 1, expected: ["b"])).expected == ["a"])
+        #expect(ParseError.combine(ParseError(at: 1, expected: ["a"]), ParseError(expected: ["b"])).expected == ["a"])
+        #expect(ParseError<Int>.combine(ParseError(expected: ["a"]), ParseError(expected: ["b"])).expected == ["a", "b"])
         let merged = ParseError.combine(ParseError(at: 2, expected: ["a", "b"]), ParseError(at: 2, expected: ["b", "c"]))
         #expect(merged.expected == ["a", "b", "c"])
     }
@@ -253,7 +255,7 @@ private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [
         let text = "port: x"
         let port = P<Void>.literal("port: ")
             .seqRight(number)
-            .mapError { PortError(offset: text.distance(from: text.startIndex, to: $0.position)) }
+            .mapError { PortError(offset: $0.position.map { text.distance(from: text.startIndex, to: $0) } ?? -1) }
         #expect(port.run(Substring(text)).result == .failure(PortError(offset: 6)))
     }
 }

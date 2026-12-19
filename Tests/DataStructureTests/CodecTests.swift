@@ -132,7 +132,7 @@ private func printed<A>(_ result: Result<Substring, ParseError<A>>) -> String? {
         let sign = C<Void>.literal("-").optional()
         #expect(printed(sign.print(nil)) == "")
         #expect(printed(sign.print(())) == "-")
-        #expect(sign.parseAll("") != nil)
+        #expect(sign.parseAll("").map { $0 == nil } == .success(true))
     }
 
     @Test func countPrintsExactly() {
@@ -163,7 +163,7 @@ private func printed<A>(_ result: Result<Substring, ParseError<A>>) -> String? {
     @Test func emptyAndEnd() {
         #expect(printed(C<Int>.empty.print(1)) == nil)
         #expect(printed(C<Void>.end.print(())) == "")
-        #expect(C<Void>.end.parseAll("") != nil)
+        #expect((try? C<Void>.end.parseAll("").get()) != nil)
     }
 
     @Test func mapAndMapErrorOnTheValueSide() {
