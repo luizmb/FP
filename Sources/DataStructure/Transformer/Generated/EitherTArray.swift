@@ -193,10 +193,8 @@ public extension EitherTArray where L: Sendable, A: Sendable {
     /// - Parameter fn: The effectful function.
     /// - Returns: The stack of results inside the collected effect.
     func traverse<B: Sendable>(_ fn: (A) -> B?) -> EitherTArray<L, B>? {
-        rawValue
-            // swiftlint:disable:next discouraged_optional_collection
-                .traverse { (inner: [A]) -> [B]? in inner.traverse(fn) }
-                .map { EitherTArray<L, B>(rawValue: $0) }
+        // swiftlint:disable:next discouraged_optional_collection
+        rawValue.traverse { (inner: [A]) -> [B]? in inner.traverse(fn) }.map { EitherTArray<L, B>(rawValue: $0) }
     }
 
     /// Turns a stack of effects into the effect of a stack.

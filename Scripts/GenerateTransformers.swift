@@ -1566,17 +1566,27 @@ func traversableExtension(_ stack: Stack) -> String {
         stack.outer.traverseTargets.contains($0) && stack.inner.traverseTargets.contains($0)
     }
     let traversals = targets.map { target in
-        // An optional array is the point of traversing an Array layer into Optional.
-        let lint = target == .optional && stack.inner == .array ? "\n            // swiftlint:disable:next discouraged_optional_collection" : ""
+        let innerType = stack.iType()
+        let collected = target.type(stack.iType("B"))
+        // An optional array is the point of traversing an Array layer into Optional; one line, so the
+        // lint comment can sit above it without SwiftFormat re-indenting a chain.
+        let body = target == .optional && stack.inner == .array
+            ? """
+            // swiftlint:disable:next discouraged_optional_collection
+                    rawValue.traverse { (inner: \(innerType)) -> \(collected) in inner.traverse(fn) }.map { \(fb)(rawValue: $0) }
+            """
+            : """
+            rawValue
+                        .traverse { (inner: \(innerType)) -> \(collected) in inner.traverse(fn) }
+                        .map { \(fb)(rawValue: $0) }
+            """
         return """
             /// Runs `fn` on every value, outer layer first, and collects the effects in \(target.name).
             /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
             /// - Parameter fn: The effectful function.
             /// - Returns: The stack of results inside the collected effect.
             func traverse<B: Sendable\(target.generics)>(_ fn: (A) -> \(target.type("B"))) -> \(target.type(fb)) {
-                rawValue\(lint)
-                    .traverse { (inner: \(stack.iType())) -> \(target.type(stack.iType("B"))) in inner.traverse(fn) }
-                    .map { \(fb)(rawValue: $0) }
+                \(body)
             }
 
             /// Turns a stack of effects into the effect of a stack.
