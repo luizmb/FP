@@ -576,6 +576,7 @@ func structFile(_ stack: Stack) -> String {
     if stack.implements(.bifunctor), let bimap = bifunctorExtension(stack) { parts.append(bimap) }
     if stack.implements(.zip) { parts.append(zipExtension(stack)) }
     if stack.implements(.traversable) { parts.append(traversableExtension(stack)) }
+    if stack.implements(.mfunctor) { parts.append(mfunctorExtension(stack)) }
     if stack.notStream, let errorSide = errorSideExtension(stack) { parts.append(errorSide) }
     parts.append(liftExtension(stack))
 
@@ -1619,6 +1620,31 @@ func traversableExtension(_ stack: Stack) -> String {
     """
 }
 
+// MARK: - MFunctor
+
+/// `hoist` changes one layer and keeps the other. Swift can't name the stack a new layer makes (no
+/// higher-kinded types), so it returns the nested value, and the lifting property (`.readerT`,
+/// `.arrayT`, …) picks the matching stack.
+func mfunctorExtension(_ stack: Stack) -> String {
+    let outerCtx = Array(stack.contextNames.prefix(stack.outer.outerParams.count))
+    let result = stack.outer.type(around: "I2", outerCtx, asInner: false)
+    return """
+    // MARK: - MFunctor
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+        /// transformation (it changes the layer, not the value inside it). Lift the result into the
+        /// stack of the new layers with its lifting property (`.\(stack.outer.liftName)`).
+        /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+        /// - Parameter nat: Turns the inner layer into another one.
+        /// - Returns: The nested value with the new inner layer.
+        func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> \(result) {
+            rawValue.map(nat)
+        }
+    }
+    """
+}
+
 // MARK: - Capabilities (#127)
 
 // Which operations each stack should have is derived here, not remembered. Each `Layer` states the facts
@@ -1690,7 +1716,7 @@ enum Capability: String, CaseIterable {
         switch self {
         case .running: "closure `init`, `run` (`eval`, `exec` for state)"
         case .monadTrans: "`liftOuter`, `liftInner`"
-        case .mfunctor: "`hoist`"
+        case .mfunctor: "`hoistInner`"
         case .monadReader: "`ask`, `asks`, `local`, `contramap`"
         case .monadState: "`get`, `gets`, `put`, `modify`, `state`"
         case .monadWriter: "`tell`, `listen`, `censor`"
@@ -1774,8 +1800,8 @@ extension Stack {
              .alternative,
              .bifunctor,
              .zip,
-             .traversable: notStream && composes(capability)
-        default: false
+             .traversable,
+             .mfunctor: notStream && composes(capability)
         }
     }
 

@@ -260,6 +260,20 @@ public extension StatefulTNonEmpty where S: Sendable {
     }
 }
 
+// MARK: - MFunctor
+
+public extension StatefulTNonEmpty where S: Sendable {
+    /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+    /// transformation (it changes the layer, not the value inside it). Lift the result into the
+    /// stack of the new layers with its lifting property (`.statefulT`).
+    /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+    /// - Parameter nat: Turns the inner layer into another one.
+    /// - Returns: The nested value with the new inner layer.
+    func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> Stateful<S, I2> {
+        rawValue.map(nat)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Stateful where A: NonEmptyLike, A.Element: Sendable {

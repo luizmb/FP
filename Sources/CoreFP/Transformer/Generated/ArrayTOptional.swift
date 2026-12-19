@@ -334,6 +334,20 @@ public extension ArrayTOptional where A: Sendable {
     }
 }
 
+// MARK: - MFunctor
+
+public extension ArrayTOptional where A: Sendable {
+    /// Changes the inner layer with `nat` and keeps the outer one. `nat` should be a natural
+    /// transformation (it changes the layer, not the value inside it). Lift the result into the
+    /// stack of the new layers with its lifting property (`.arrayT`).
+    /// hoist :: (forall a. m a -> n a) -> t m b -> t n b
+    /// - Parameter nat: Turns the inner layer into another one.
+    /// - Returns: The nested value with the new inner layer.
+    func hoistInner<I2: Sendable>(_ nat: @escaping @Sendable (I) -> I2) -> [I2] {
+        rawValue.map(nat)
+    }
+}
+
 // MARK: - Lifting
 
 public extension Array where Element: OptionalLike {
