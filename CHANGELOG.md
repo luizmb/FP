@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **Codec prefixes and character primitives** (#124 step 6). Structural: `isolate(_:)`,
+  `lengthPrefixed(by:)` (the length is parsed first and the body must consume exactly that many
+  elements; printing measures the body), `countPrefixed(by:)`, each with any length codec.
+  Characters: `digit`, `letter`, `space`, `spaces` (zero or more, prints nothing), `spaces1` (one
+  or more, prints one space), `newline` (any line break, prints `\n`), `string(while:)`. Every
+  primitive prints only what it could parse back. Encodings (endianness, number syntax) belong to
+  the libraries that define formats, built on these.
 - **`Printer<Output, E, U, V>`, `Biparser<Input, E, U, V>` and `Codec<Input, E, A>`** (#124 step
   5). `Printer` is `Parser`'s dual, built from existing pieces: `Parser` is State over the text it
   consumes (`StatefulTResult`); `Printer` reads the value and only appends, so it's
