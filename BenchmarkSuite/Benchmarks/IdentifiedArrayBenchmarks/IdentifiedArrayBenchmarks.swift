@@ -7,8 +7,8 @@ import DataStructure
 // existed (`first(where:)` / `firstIndex(where:)`) — so the chart tells the
 // O(n) → O(1) story directly, across the sizes in `Fixtures.sizes`.
 
-// A fresh configuration per benchmark — `Benchmark.Configuration` is not Sendable,
-// so it cannot be a shared global.
+/// A fresh configuration per benchmark — `Benchmark.Configuration` is not Sendable,
+/// so it cannot be a shared global.
 func config() -> Benchmark.Configuration {
     Benchmark.Configuration(metrics: [.wallClock, .throughput, .mallocCountTotal])
 }
