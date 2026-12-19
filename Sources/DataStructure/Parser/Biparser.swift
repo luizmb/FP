@@ -12,7 +12,7 @@ import CoreFP
 /// ```swift
 /// // A length byte, then that many bytes: one description, both directions.
 /// typealias Bytes<A: Sendable> = Codec<ArraySlice<UInt8>, ParseError<Int>, A>
-/// let lengthPrefixed = Bytes<UInt8>.next
+/// let lengthPrefixed = Bytes<UInt8>.token
 ///     .comap { (bytes: ArraySlice<UInt8>) in
 ///         UInt8(exactly: bytes.count).map(Result.success)
 ///             ?? .failure(ParseError(at: 0, expected: ["at most 255 bytes"]))

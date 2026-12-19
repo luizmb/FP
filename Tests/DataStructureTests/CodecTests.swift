@@ -90,7 +90,7 @@ private func printed<A>(_ result: Result<Substring, ParseError<A>>) -> String? {
     }
 
     @Test func lengthPrefixedBytesWithComapAndFlatMap() {
-        let field = Bytes<UInt8>.next
+        let field = Bytes<UInt8>.token
             .comap { (bytes: ArraySlice<UInt8>) in
                 UInt8(exactly: bytes.count).map(Result.success) ?? .failure(ParseError(at: 0, expected: ["at most 255 bytes"]))
             }
