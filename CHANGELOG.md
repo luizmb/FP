@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+- **`Parser.next`, `Printer.next` and `Biparser.next` are now `token`** (Parsec's `anyToken`, the
+  name #124 lists). (#124)
 - **`Semigroup.sconcat` takes the tail as `ArraySlice<Self>`** (was `[Self]`), so the default
   `Monoid.mconcat` hands `values.dropFirst()` to `sconcat` without copying the tail. The free
   `sconcat(_:_:)` still takes an array. A conformer that overrides `sconcat` must change its
@@ -28,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `foldMap`. Generated from the capability table; the coverage report shows no Traversable gaps.
   The Monad Transformers article gains a section on every capability past the monad, and now
   documents `liftOuter` / `liftInner`.
+- **Codec completion** (#124): `decoder` / `encoder` project a codec onto its one-way halves
+  (`Convert`; the decoder reads the whole input); `exactly(_:)` reads and prints nothing and
+  refuses to print any value but its own (Rendel and Ostermann's `pure`). `Biparser`'s functor,
+  monad and `comap` laws are property-tested. Role aliases over the building-block inputs:
+  `ByteParser`, `ByteCodec`, `StringParser`, `StringCodec`, `ByteDecoder`, `ByteEncoder`, and the
+  `Codable` ones moved from NetworkTools: `DataDecoder`, `DataEncoder`, `DataDecoderFactory`,
+  `DataEncoderFactory`, `HasDataDecoderFactory`, `HasDataEncoderFactory` (concrete conformances
+  such as `JSONDecoder` stay out of FP).
 - **Round-trip laws for codecs, examples, docs and benchmarks** (#124 step 7).
   `printParseViolation` and `parsePrintViolation` check a `Codec`'s two round-trip laws on one
   value or input, or on `count` draws from a `Gen` with a caller-seeded generator, and return the

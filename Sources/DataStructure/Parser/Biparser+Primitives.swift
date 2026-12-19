@@ -56,7 +56,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
 public extension Biparser
 where Input.Index: Sendable, E == ParseError<Input.Index>, Input.Element: Sendable, U == Input.Element, V == Input.Element {
     /// Any one element.
-    static var next: Biparser {
+    static var token: Biparser {
         satisfy("any element", const(true))
     }
 
