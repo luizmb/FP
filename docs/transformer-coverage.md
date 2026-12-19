@@ -17,7 +17,7 @@ tracked in ReactiveConcurrency#43.
 - **MonadError**: 19 emitted, 0 missing, 37 not applicable, 18 deferred
 - **Bifunctor**: 19 emitted, 0 missing, 37 not applicable, 18 deferred
 - **Alternative**: 44 emitted, 0 missing, 12 not applicable, 18 deferred
-- **Traversable**: 0 emitted, 31 missing, 25 not applicable, 18 deferred
+- **Traversable**: 31 emitted, 0 missing, 25 not applicable, 18 deferred
 - **Zip**: 56 emitted, 0 missing, 0 not applicable, 18 deferred
 
 ## Rules
@@ -38,33 +38,33 @@ tracked in ReactiveConcurrency#43.
 
 | Stack | Running | MonadTrans | MFunctor | MonadReader | MonadState | MonadWriter | MonadError | Bifunctor | Alternative | Traversable | Zip |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `ArrayTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
-| `ArrayTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✗ | ✓ |
-| `ArrayTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `ArrayTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `ArrayTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✓ | ✓ |
+| `ArrayTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `ArrayTStateful` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `ArrayTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✗ | ✓ |
+| `ArrayTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✓ | ✓ |
 | `AsyncStreamTArray` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `AsyncStreamTEither` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `AsyncStreamTOptional` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `AsyncStreamTResult` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `AsyncStreamTStateful` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `AsyncStreamTWriter` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
-| `EitherTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `EitherTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `EitherTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✗ | ✓ |
-| `EitherTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `EitherTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `EitherTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `EitherTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✓ | ✓ |
+| `EitherTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `EitherTStateful` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `EitherTValidation` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✗ | ✓ |
-| `EitherTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✗ | ✓ |
-| `NonEmptyTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
-| `NonEmptyTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✗ | ✓ |
-| `NonEmptyTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
-| `OptionalTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `OptionalTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
-| `OptionalTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `OptionalTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `EitherTValidation` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✓ | ✓ |
+| `EitherTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✓ | ✓ |
+| `NonEmptyTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `NonEmptyTOptional` | · | ✓ | ✗ | · | · | · | ✓ | · | ✓ | ✓ | ✓ |
+| `NonEmptyTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `OptionalTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `OptionalTEither` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `OptionalTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `OptionalTResult` | · | ✓ | ✗ | · | · | · | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `OptionalTStateful` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `OptionalTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✗ | ✓ |
+| `OptionalTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✓ | ✓ |
 | `PublisherTArray` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `PublisherTEither` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `PublisherTOptional` | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
@@ -83,7 +83,7 @@ tracked in ReactiveConcurrency#43.
 | `ReaderTValidation` | ✓ | ✓ | ✗ | ✓ | · | · | · | ✓ | ✓ | · | ✓ |
 | `ReaderTWriter` | ✓ | ✓ | ✗ | ✓ | · | ✓ | · | · | · | · | ✓ |
 | `ResultTStateful` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `ResultTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✗ | ✓ |
+| `ResultTWriter` | · | ✓ | ✗ | · | · | ✓ | · | · | ✓ | ✓ | ✓ |
 | `StatefulTArray` | ✓ | ✓ | ✗ | · | ✓ | · | · | · | ✓ | · | ✓ |
 | `StatefulTAsyncStream` | ✓ | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `StatefulTEither` | ✓ | ✓ | ✗ | · | ✓ | · | ✓ | ✓ | ✓ | · | ✓ |
@@ -94,21 +94,21 @@ tracked in ReactiveConcurrency#43.
 | `StatefulTResult` | ✓ | ✓ | ✗ | · | ✓ | · | ✓ | ✓ | ✓ | · | ✓ |
 | `StatefulTValidation` | ✓ | ✓ | ✗ | · | ✓ | · | · | ✓ | ✓ | · | ✓ |
 | `StatefulTWriter` | ✓ | ✓ | ✗ | · | ✓ | ✓ | · | · | · | · | ✓ |
-| `ValidationTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `ValidationTEither` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✗ | ✓ |
-| `ValidationTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `ValidationTOptional` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
+| `ValidationTArray` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `ValidationTEither` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✓ | ✓ |
+| `ValidationTNonEmpty` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `ValidationTOptional` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
 | `ValidationTReader` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `ValidationTResult` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✗ | ✓ |
+| `ValidationTResult` | · | ✓ | ✗ | · | · | · | · | ✓ | ✓ | ✓ | ✓ |
 | `ValidationTStateful` | · | ✓ | ✗ | · | · | · | · | · | ✓ | · | ✓ |
-| `ValidationTWriter` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✗ | ✓ |
-| `WriterTArray` | ✓ | ✓ | ✗ | · | · | · | · | · | · | ✗ | ✓ |
+| `ValidationTWriter` | · | ✓ | ✗ | · | · | · | · | · | ✓ | ✓ | ✓ |
+| `WriterTArray` | ✓ | ✓ | ✗ | · | · | · | · | · | · | ✓ | ✓ |
 | `WriterTAsyncStream` | ✓ | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
-| `WriterTEither` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
-| `WriterTNonEmpty` | ✓ | ✓ | ✗ | · | · | · | · | · | · | ✗ | ✓ |
-| `WriterTOptional` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | · | ✓ | ✗ | ✓ |
+| `WriterTEither` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `WriterTNonEmpty` | ✓ | ✓ | ✗ | · | · | · | · | · | · | ✓ | ✓ |
+| `WriterTOptional` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | · | ✓ | ✓ | ✓ |
 | `WriterTPublisher` | ✓ | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC | →RC |
 | `WriterTReader` | ✓ | ✓ | ✗ | · | · | · | · | · | · | · | ✓ |
-| `WriterTResult` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `WriterTResult` | ✓ | ✓ | ✗ | · | · | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `WriterTStateful` | ✓ | ✓ | ✗ | · | · | · | · | · | · | · | ✓ |
-| `WriterTValidation` | ✓ | ✓ | ✗ | · | · | · | · | ✓ | · | ✗ | ✓ |
+| `WriterTValidation` | ✓ | ✓ | ✗ | · | · | · | · | ✓ | · | ✓ | ✓ |

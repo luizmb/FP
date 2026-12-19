@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **Traversable and Foldable on the stacks** (#127 step 5). The 31 stacks whose two layers are
+  both traversable get `traverse` and `sequence`, outer layer first, into every applicative both
+  layers' own `traverse` supports (`Optional`, `Array`, `Result`, `Either`, `Validation`), plus
+  `foldMap`. Generated from the capability table; the coverage report shows no Traversable gaps.
+  The Monad Transformers article gains a section on every capability past the monad, and now
+  documents `liftOuter` / `liftInner`.
 - **Codec prefixes and character primitives** (#124 step 6). Structural: `isolate(_:)`,
   `lengthPrefixed(by:)` (the length is parsed first and the body must consume exactly that many
   elements; printing measures the body), `countPrefixed(by:)`, each with any length codec.
