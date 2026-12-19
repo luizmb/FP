@@ -1,5 +1,5 @@
 {
-  "originHash" : "fb23e15ecd12a7ee75def1f6a9d5281e896d86facad50ed014b6b2d2cbfbc485",
+  "originHash" : "e83640b1c4b3ad36233d8cb59d39e0508b67d2b6746648d67ae9e874373eb93d",
   "pins" : [
     {
       "identity" : "hdrhistogram-swift",

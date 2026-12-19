@@ -31,6 +31,9 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 
 ## Topics
 
+### Parsing and Printing
+- <doc:Parsing>
+
 ### Error Handling & Sum Types
 - ``Either``
 - ``Validation``
@@ -124,12 +127,6 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 - ``StatefulTPublisher``
 - ``StatefulTReader``
 - ``StatefulTResult``
-- ``Parser``
-- ``Printer``
-- ``ClassicPrinter``
-- ``Biparser``
-- ``Codec``
-- ``ParseError``
 - ``StatefulTValidation``
 - ``StatefulTWriter``
 
