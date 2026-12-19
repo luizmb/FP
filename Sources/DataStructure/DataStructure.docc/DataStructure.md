@@ -33,6 +33,14 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 
 ### Parsing and Printing
 - <doc:Parsing>
+- <doc:ParserCombinators>
+- ``Parser``
+- ``Printer``
+- ``ClassicPrinter``
+- ``Biparser``
+- ``Codec``
+- ``ParseError``
+- ``Convert``
 
 ### Error Handling & Sum Types
 - ``Either``

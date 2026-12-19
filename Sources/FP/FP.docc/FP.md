@@ -43,3 +43,4 @@ let parsed = ({ $0 * 2 } <£> Int("42")) ?? 0   // 84
 - <doc:ComingFromHaskell>
 - <doc:MonadTransformers>
 - <doc:OperatorVocabulary>
+- <doc:SendableFirst>

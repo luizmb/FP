@@ -97,3 +97,9 @@ Import [CoreFPOperators](../corefpoperators) alongside this module for the opera
 
 ### Point-Free Style
 - <doc:PointFreeStyle>
+
+### Everyday Helpers
+- <doc:EverydayHelpers>
+
+### Performance
+- <doc:CopiesAndAllocations>

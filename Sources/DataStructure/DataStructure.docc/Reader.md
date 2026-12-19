@@ -138,6 +138,10 @@ doubled(Config(multiplier: 3))  // 60  (base would give 30, but env is doubled f
 struct AppConfig: Sendable { let config: Config }
 let appBase = base.contramap { (app: AppConfig) in app.config }
 appBase(AppConfig(config: Config(multiplier: 3)))  // 30
+
+// dimap: contramap the input and map the output in one call
+let described = base.dimap({ (app: AppConfig) in app.config }, { "result: \($0)" })
+described(AppConfig(config: Config(multiplier: 3)))  // "result: 30"
 ```
 
 ---

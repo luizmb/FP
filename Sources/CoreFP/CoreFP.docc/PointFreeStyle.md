@@ -115,6 +115,14 @@ Every function below is a **named function** in `CoreFP`; each has a correspondi
 | `lazy` | `(A) -> () -> A` | `lazy(3)() // 3` |
 | `fanout(keypaths:into:)` | `(repeat KeyPath<Root, T>, (repeat T)->Out) -> (Root)->Out` | `fanout(keypaths: \.badge, \.save, into: Env.init)` (fan-out straight into a multi-arg `init`) |
 | `mapTuple2` / `mapTuple3` | `((A)->B) -> (A,A)->(B,B)` (or 3-ary) | `mapTuple2(uppercased)("a", "b") // ("A", "B")` |
+| `unlazy` | `(() -> A) -> A` (also curried forms) | `unlazy(lazy(3)) // 3` |
+| `absurd` | `(Never) -> T` | `either.match(caseLeft: absurd, caseRight: id)` on an `Either<Never, A>` |
+| `join` | one nesting level out: `[[A]]`, `A??`, `Result<Result<A, E>, E>`, … | `join([[1, 2], [3]]) // [1, 2, 3]` |
+| `void` | keeps the shape, drops the values | `void([1, 2]) // [(), ()]` |
+| `equals` / `notEquals` | curried `==` / `!=` | `names.filter(equals("Ada"))` |
+| `not` / `and` / `or` | on `Bool`s and on predicates `(A) -> Bool` | `users.filter(and(isAdult, not(isBanned)))` |
+| `withDefault` | `(A) -> (A?) -> A` | `[Optional(1), nil].map(withDefault(0)) // [1, 0]` |
+| `cast` / `castOptionally` | curried casts | `values.compactMap(castOptionally(Int.self))` |
 
 `curry`, `partialApply`, `flip`, `partialApplyFlip`, and `lazy` each ship an additional `Sendable`-constrained overload (see the root `CLAUDE.md` Sendable Contract) — the compiler picks whichever one type-checks at the call site, so no extra syntax is needed to opt in.
 
