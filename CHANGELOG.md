@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **Byte and text codecs** (#124 step 6). Bytes: `integer(_ endianness:)` for every fixed-width
+  integer (`Endianness.big` / `.little`), `lengthPrefixed(by:)` (the length is parsed first and the
+  body must consume exactly that many elements; printing measures the body), `countPrefixed(by:)`,
+  `isolate(_:)`. Text: `digit`, `letter`, `space`, `spaces` (zero or more, prints nothing),
+  `spaces1` (one or more, prints one space), `newline` (any line break, prints `\n`),
+  `integer(radix:)` for every fixed-width integer, `double` (finite numbers, Swift's shortest
+  form), `string(while:)`. Every primitive prints only what it could parse back.
 - **`Printer<Output, E, U, V>`, `Biparser<Input, E, U, V>` and `Codec<Input, E, A>`** (#124 step
   5). `Printer` is `Parser`'s dual, built from existing pieces: `Parser` is State over the text it
   consumes (`StatefulTResult`); `Printer` reads the value and only appends, so it's
