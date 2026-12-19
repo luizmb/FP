@@ -309,3 +309,23 @@ private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [
         }
     }
 }
+
+@Suite("Parser — oneOf is the left fold of alt") struct OneOfFoldTests {
+    private static let branches: [P<String>] = [
+        P<Void>.literal("ab").map(const("ab")),
+        P<Void>.literal("ac").attempt().map(const("ac")),
+        P<Void>.literal("x").seqRight(P<Void>.literal("y")).map(const("xy")),
+        P<Character>.satisfy("digit", \.isNumber).map { String($0) },
+        P<Void>.literal("a").map(const("a"))
+    ]
+
+    @Test(arguments: ["ab", "ac", "a", "xy", "xz", "7", "q", ""])
+    func sameResultAndRest(input: String) {
+        let looped = P<String>.oneOf(Self.branches[0], Self.branches[1], Self.branches[2], Self.branches[3], Self.branches[4])
+        let folded = Self.branches.dropFirst().reduce(Self.branches[0]) { acc, next in P.alt(acc, next) }
+        let (loopedResult, loopedRest) = looped.run(Substring(input))
+        let (foldedResult, foldedRest) = folded.run(Substring(input))
+        #expect(loopedResult == foldedResult)
+        #expect(loopedRest == foldedRest)
+    }
+}

@@ -13,54 +13,130 @@ public struct ParseError<Position: Comparable & Sendable>: Error, Equatable {
     /// Where parsing failed; `nil` for a printing failure.
     public let position: Position?
     /// What would have been accepted, in the order the alternatives were tried.
-    public let expected: [String]
+    @inlinable
+    public var expected: [String] {
+        switch labels {
+        case .none:
+            []
+
+        case let .one(label):
+            [label]
+
+        case let .many(labels):
+            labels
+        }
+    }
+
+    /// The expectations, stored so that the common failure (one label, or none) allocates nothing:
+    /// failures are the common path of a parser (every branch that doesn't match, the end of every
+    /// `many`).
+    @usableFromInline
+    let labels: Labels
+
+    @usableFromInline
+    enum Labels: Sendable {
+        case none
+        case one(String)
+        case many([String])
+
+        @inlinable
+        init(_ labels: [String]) {
+            switch labels.count {
+            case 0:
+                self = .none
+
+            case 1:
+                self = .one(labels[0])
+
+            default:
+                self = .many(labels)
+            }
+        }
+    }
 
     /// A parsing failure at `position`.
     /// - Parameters:
     ///   - position: Where the failure happened.
     ///   - expected: What would have been accepted there.
+    @inlinable
     public init(at position: Position, expected: [String] = []) {
         self.position = position
-        self.expected = expected
+        labels = Labels(expected)
     }
 
     /// A failure with no position: a value a printer can't print.
     /// - Parameter expected: What would have been accepted.
+    @inlinable
     public init(expected: [String]) {
         position = nil
-        self.expected = expected
+        labels = Labels(expected)
     }
 
-    fileprivate init(position: Position?, expected: [String]) {
+    /// A parsing failure at `position` expecting one thing, without building an array.
+    @inlinable
+    init(at position: Position, label: String) {
         self.position = position
-        self.expected = expected
+        labels = .one(label)
+    }
+
+    /// A failure with no position expecting one thing, without building an array.
+    @inlinable
+    init(label: String) {
+        position = nil
+        labels = .one(label)
+    }
+
+    @inlinable
+    init(position: Position?, labels: Labels) {
+        self.position = position
+        self.labels = labels
+    }
+
+    @inlinable
+    public static func == (lhs: ParseError, rhs: ParseError) -> Bool {
+        lhs.position == rhs.position && lhs.expected == rhs.expected
     }
 }
 
 extension ParseError: Semigroup {
-    /// The failure that got further (a positioned one over one without); at the same position, or with
-    /// neither positioned, both expectations without duplicates.
-    /// - Parameters:
-    ///   - lhs: The failure of the first branch.
-    ///   - rhs: The failure of the second branch.
-    /// - Returns: The combined failure.
+    @inlinable
     public static func combine(_ lhs: ParseError, _ rhs: ParseError) -> ParseError {
         switch (lhs.position, rhs.position) {
         case let (left?, right?) where left != right:
-            return left > right ? lhs : rhs
+            left > right ? lhs : rhs
 
         case (.some, .none):
-            return lhs
+            lhs
 
         case (.none, .some):
-            return rhs
+            rhs
 
         case (.some, .some),
              (.none, .none):
-            let merged = rhs.expected.reduce(into: lhs.expected) { acc, label in
+            ParseError(position: lhs.position, labels: merged(lhs.labels, rhs.labels))
+        }
+    }
+
+    /// The union of two expectation lists, in order, without duplicates; allocates only when both
+    /// sides add something new.
+    @inlinable
+    static func merged(_ lhs: Labels, _ rhs: Labels) -> Labels {
+        switch (lhs, rhs) {
+        case (_, .none):
+            return lhs
+
+        case (.none, _):
+            return rhs
+
+        case let (.one(left), .one(right)):
+            return left == right ? lhs : .many([left, right])
+
+        default:
+            let right = ParseError(position: nil, labels: rhs).expected
+            let left = ParseError(position: nil, labels: lhs).expected
+            return .many(right.reduce(into: left) { acc, label in
                 if !acc.contains(label) { acc.append(label) }
-            }
-            return ParseError(position: lhs.position, expected: merged)
+            })
         }
     }
 }

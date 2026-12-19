@@ -144,6 +144,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   property-tested. (#124)
 
 ### Performance
+- **Parsers, printers and codecs run 2–9× faster, with no API change.** The parser and printer
+  hot paths are `@inlinable`, so they specialise in the caller's module instead of going through
+  witness tables; `Parser`'s and `Printer`'s functor / monad / applicative / error combinators run
+  as one closure over the input instead of through the `StatefulTResult` / `ResultTWriter` layers;
+  `ParseError` stores one expectation without an array; and `oneOf` (on `Parser`, `Printer` and
+  `Biparser`) is one loop that merges failures only when every branch fails, by running the
+  branches again (they're pure, so the merged error is the same as before). On `ParserBenchmarks`
+  (10k items): choice among 10 literals 125 → 14 ms (64k → 12 allocations), key=value parse
+  149 → 32 ms, nested-list parse 314 → 107 ms, 100k single-character appends 170 → 51 ms,
+  key=value print 239 → 95 ms, nested-list print 394 → 146 ms.
 - **Traversal reads build no intermediate arrays.** Every `Traversal` and `IndexedTraversal`
   carries a fold primitive, `forEach`, which composition nests, so a chain visits its leaves in one
   pass. A composed `getAll` collects into a single array instead of one array per focus per link
