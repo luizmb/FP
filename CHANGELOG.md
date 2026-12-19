@@ -22,6 +22,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **`Printer<Output, E, U, V>`, `Biparser<Input, E, U, V>` and `Codec<Input, E, A>`** (#124 step
+  5). `Printer` is `Parser`'s dual, built from existing pieces: `Parser` is State over the text it
+  consumes (`StatefulTResult`); `Printer` reads the value and only appends, so it's
+  `Reader<U, ResultTWriter<E, EndoMut<Output>, V>>`. The log is `EndoMut<Output>`: each piece is an
+  in-place append, composing two copies nothing, and the output is built once when the printer
+  runs, so `Output` only needs to be appendable. Two value types (Xia, Orchard and Wang): it's
+  contravariant in what it prints (`comap`, `contramap`) and a functor and monad in what it
+  produces (`map`, `pure`, `flatMap`, Kleisli), so a printed value can decide what's printed next.
+  `printer(value)` is its `ResultTWriter`, with `tell` / `listen` / `censor`. The classic printer
+  (`a -> output`) is `V == Void`, named `ClassicPrinter<Output, E, A>`, which is a `Convert<U, EndoMut<Output>, E>` (`.classic`,
+  `init(_:)`): its `product`, `sum` and `<>` are `ReaderTResult`'s. `Biparser` is a `Parser` and a
+  `Printer` side by side; every operation pairs theirs. `Codec` (`U == V`, Rendel and Ostermann's
+  invertible syntax) maps through `PartialIso`s (`map(_:)`, `map(_:expecting:)`), pairs with `zip`,
+  sequences `Void` codecs with `seqRight` / `seqLeft`, and repeats with `many`, `some`, `sepBy`
+  (one flat log, not n compositions), `count`, `optional`. Choice parses with Parsec semantics and
+  prints the first branch that accepts the value. `lazy` for recursive formats. Primitives on all
+  three: `literal`, `satisfy`, `next`, `prefix(while:)`, `prefix(_:)`, `rest`, `end`, `empty`,
+  `expecting`. Operators for `Printer` and `Biparser`: `<£>` / `<&>` (functions and partial isos),
+  `>>-`, `-<<`, `>=>`, `<=<` (Printer), `*>`, `<*`, `<|>`. Laws and round trips property-tested.
+  - `ParseError.position` is now optional: a printer fails on a value, not at a place in the output
+    (`ParseError(expected:)`). A positioned failure wins over one without.
+  - **Breaking against #131:** the `Printer<A, E, Output>` alias of `Convert` is gone; `Printer` is
+    now this struct.
 - **`Parser<Input, E, A>`** (#124 step 3): a struct wrapping `StatefulTResult<Input, E, A>` (the
   state is the unconsumed input), over any collection that is its own slice (`Substring`,
   `ArraySlice<UInt8>`, …). Functor / applicative / monad (`map`, `pure`, `apply`, `flatMap`,
@@ -63,12 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   labelled by the case name and taking the case's payload. Leaving a case out is a "missing
   argument" compile error, the same guarantee as `switch`. New `PrismsOptions.match` slice, part of
   `.all`.
-- **`Printer<A, E, Output>`**, a typealias of `Convert<A, Output, E>` for printing an `A` into a
-  monoidal `Output`. `ReaderTResult` (so `Convert` and `Printer`) gains `product`, which prints a
-  pair with one printer per part and appends the outputs, and `sum`, which prints an `Either` with
-  the printer for its side (Haskell's `divided` / `chosen`). With `contramap`, `<>` and `identity`
-  from the `Convert` work, printers form a divisible, decidable functor; the laws are
-  property-tested. (#124)
+- **`ReaderTResult.product` / `sum`** (Haskell's `divided` / `chosen`): run a pair, each part with
+  its own stack, combining the results; run an `Either` with the stack of its side. (#131)
 - **`Convert<A, B, E>`**, a fallible conversion `A -> Result<B, E>`, is a typealias of
   `ReaderTResult<A, E, B>`, so it has the whole `ReaderTResult` surface. It replaces NetworkTools'
   own `Convert` struct. (#124)
