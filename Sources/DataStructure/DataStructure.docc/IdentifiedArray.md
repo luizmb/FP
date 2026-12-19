@@ -187,7 +187,7 @@ In-place, same-identity edits stay on the type via `subscript(id:)`, `ix(id:)`, 
 ## See also
 
 - [`NonEmpty`](NonEmpty.md) — the other constrained collection (Semigroup, no Monoid)
-- Safe Collection Access (`[safe:]`, `[id:]`, `ix`) in the [README](../../README.md#safe-collection-access-safe-id-and-ix)
+- Safe collection access (`[safe:]`, `[id:]`) in [Everyday Helpers](../corefp/everydayhelpers), and the `ix` optics in [Optics](../corefp/optics)
 
 ---
 

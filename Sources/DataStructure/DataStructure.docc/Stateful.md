@@ -251,6 +251,25 @@ combined.exec(0)  // 3
 
 ---
 
+## `Stateful<S, Void>` and `EndoMut<S>`
+
+`Stateful<S, Void>` and `EndoMut` wrap the same closure type, `(inout S) -> Void`, so converting
+between them costs nothing:
+
+```swift
+struct Counter: Sendable { var count = 0 }
+
+let bump = EndoMut<Counter> { $0.count += 1 }
+let asStateful: Stateful<Counter, Void> = bump.toStateful()
+let backAgain: EndoMut<Counter> = asStateful.toEndoMut()
+```
+
+To run a `Stateful` over one part of a larger state, `zoom` it through an optic: `lens.zoom(step)`
+turns a `Stateful<Part, A>` into a `Stateful<Whole, A>` (`A?` through a prism or an affine traversal,
+`nil` when the part isn't there).
+
+---
+
 ## Module
 
 ```swift-sketch

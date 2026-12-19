@@ -87,6 +87,12 @@ Properties whose type is `T?` get a double-Optional parameter in `with(...)` (`T
 
 **Stored properties:** property observers (`didSet`/`willSet`) don't make a property computed; `var a, b: Int` yields both; `T!` is read as `T?`. A restricted setter caps the lens: `public private(set) var total` gets a `fileprivate` lens and stays out of the public `with(...)`, so nothing outside the type's file can write it.
 
+**Visibility:** a property whose declared access is lower than the struct's is left out of the `Lenses` namespace and of `with(...)`, with a diagnostic note; the generated `init` still assigns it.
+
+**Type annotations:** a property with a literal default (`0`, `3.14`, `"hello"`, `true`) has its type inferred. Any other default needs an explicit type (`var timeout: Duration = .seconds(30)`), because a macro sees syntax, not types.
+
+**Access level:** none of the macros can be applied to a `private` declaration (`private`'s type-scope rules hide the generated namespace from the host). Use `fileprivate`, which behaves the same at file scope. Every other level, at file level or nested, works.
+
 **Slicing:** `@Lenses(.all)` (default), `@Lenses(.initOnly)` (init only, and no `Sendable` conformance), `@Lenses(.lensesOnly)` (lens + with, no init — use when you already have a custom init).
 
 **When to reach for it:** any struct you'll be updating functionally — Redux/SwiftRex `State` structs are the primary use case, since `@Lenses` composes with `>>>` across nested reducers and its `with(...)` avoids hand-writing a copy-with-overrides method per type.
@@ -185,6 +191,19 @@ s.match(circle: { "r=\($0)" }, rectangle: { "\($0)x\($1)" }, empty: { "∅" })  
 ```
 
 **Slicing:** `@Prisms(.all)` (default), `@Prisms(.prisms)` (prisms + per-case properties + `Prismatic` only), `@Prisms(.cases)` (`Cases` + `is(_:)` only), `@Prisms(.match)` (`match` only).
+
+**Built-in prisms:** the library's own sum types ship the same surface, written by hand to match the
+macro's output, so there's nothing to apply:
+
+| Type | `Type.prism.…` | per-case property | `value.is(.…)` |
+|---|---|:-:|:-:|
+| `Either<A, B>` | `.left`, `.right` | ✓ | ✓ |
+| `Validation<E, A>` | `.failure`, `.success` | ✓ | ✓ |
+| `Loading<S, F>` | `.idle`, `.loading`, `.loaded`, `.failed` | ✓ | ✓ |
+| `Optional<Wrapped>` | `.some`, `.none` | ✓ | ✓ |
+| `Result<S, F>` | `.success`, `.failure` | ✓ | ✓ |
+
+All five conform to `HasCases`, so generic code can call `value.is(.someCase)` on them.
 
 **When to reach for it:** any enum you inspect or transform by case — Redux/SwiftRex `Action` enums are the primary use case, mirroring `@Lenses` on the sibling `State`.
 

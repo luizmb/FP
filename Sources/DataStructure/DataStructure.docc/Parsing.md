@@ -9,6 +9,10 @@ value at the end of its output. A ``Biparser`` pairs the two, and a ``Codec`` is
 where the printer takes the same type the parser produces: one description of a format for that
 type.
 
+Each type has its own article: ``Parser``, ``Printer`` (with ``ClassicPrinter``) and ``Biparser``
+(with ``Codec``). Every combinator, and which of the three has it, is listed in
+<doc:ParserCombinators>.
+
 Everything here is a building block: sequencing, choice, repetition, recursion, and the round-trip
 laws. Concrete encodings (numbers, byte orders, URLs) belong to the libraries that own those
 formats, built from these pieces.
@@ -147,6 +151,7 @@ let leadingZero = entries.parsePrintViolation("a=07")   // .reprinted(input: "a=
 ## Topics
 
 ### Parsing and printing
+- <doc:ParserCombinators>
 - ``Parser``
 - ``Printer``
 - ``ClassicPrinter``
