@@ -51,7 +51,7 @@ Output.Element: Equatable, U == Void, V == Void {
 public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>,
 Output.Element: Sendable, U == Output.Element, V == Output.Element {
     /// Prints any one element.
-    static var next: Printer {
+    static var token: Printer {
         satisfy("any element", const(true))
     }
 

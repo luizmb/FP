@@ -21,7 +21,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// ```swift
     /// typealias Bytes<A: Sendable> = Codec<ArraySlice<UInt8>, ParseError<Int>, A>
     /// // A one-byte length, then that many bytes.
-    /// let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.next)
+    /// let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.token)
     /// blob.print([0xCA, 0xFE])   // .success([0x02, 0xCA, 0xFE])
     /// ```
     /// - Parameter length: The codec of the length.

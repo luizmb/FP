@@ -27,7 +27,7 @@ private func failure<A, Position>(_ result: Result<A, ParseError<Position>>) -> 
 @Suite("Codec — prefixes and isolation")
 struct CodecPrefixTests {
     @Test func lengthPrefixedRoundTrips() {
-        let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.next)
+        let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.token)
         #expect(blob.print([0xCA, 0xFE]) == .success([0x02, 0xCA, 0xFE]))
         #expect(blob.parseAll([0x02, 0xCA, 0xFE]) == .success([0xCA, 0xFE]))
         let lengths = G.int(in: 0 ... 40)
@@ -35,17 +35,17 @@ struct CodecPrefixTests {
     }
 
     @Test func lengthPrefixRefusesWhatDoesntFit() {
-        let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.next)
+        let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.token)
         #expect(blob.print(ArraySlice(repeating: 0, count: 256)) == .failure(ParseError(expected: ["a length that fits UInt8"])))
     }
 
     @Test func lengthPrefixedConsumesExactlyTheLength() {
-        let pair = Bytes<UInt8>.next.lengthPrefixed(by: Bytes<UInt8>.next)
+        let pair = Bytes<UInt8>.token.lengthPrefixed(by: Bytes<UInt8>.token)
         #expect(pair.parseAll([0x02, 0x07, 0x08]) == .failure(ParseError(at: 2, expected: ["end of isolated input"])))
     }
 
     @Test func countPrefixedRoundTrips() {
-        let pairs = Bytes<UInt8>.next.countPrefixed(by: Bytes<UInt8>.next)
+        let pairs = Bytes<UInt8>.token.countPrefixed(by: Bytes<UInt8>.token)
         #expect(pairs.print([7, 8]) == .success([0x02, 0x07, 0x08]))
         #expect(pairs.parseAll([0x02, 0x07, 0x08]) == .success([7, 8]))
         #expect(failure(pairs.parseAll([0x03, 0x07])) != nil)
