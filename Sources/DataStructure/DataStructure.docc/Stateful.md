@@ -15,7 +15,7 @@ let increment = Stateful<Int, Int> { state in
 
 increment.eval(0)            // 1  (runs computation, returns value, discards final state)
 increment.exec(0)            // 1  (runs computation, returns final state, discards value)
-increment.runStateful(0)     // (1, 1)  (returns both value and final state)
+increment.run(0)     // (1, 1)  (returns both value and final state)
 ```
 
 ---
@@ -98,7 +98,7 @@ let scaleAndStore: Stateful<Int, Int> = Stateful<Int, Int>.get >>- { n in
     Stateful<Int, Void>.put(n * 10) *> Stateful<Int, Int>.pure(n * 10)
 }
 
-scaleAndStore.runStateful(3)   // (30, 30)  — value is 30, new state is 30
+scaleAndStore.run(3)   // (30, 30)  — value is 30, new state is 30
 
 let chain = increment >>- { n in
     Stateful<Int, String> { _ in "Got \(n)" }
@@ -131,10 +131,10 @@ let step2: @Sendable (Int) -> Stateful<[Int], String> = { n in
 }
 
 let pipeline = step1 >=> step2
-pipeline(3).runStateful([])   // ("Result: 6", [3, 6])
+pipeline(3).run([])   // ("Result: 6", [3, 6])
 
 // Named function
-Stateful<[Int], Int>.kleisli(step1, step2)(3).runStateful([])
+Stateful<[Int], Int>.kleisli(step1, step2)(3).run([])
 ```
 
 ---
@@ -228,7 +228,7 @@ let doubledLog = logged.flatMap { n in
         return Writer(n, ["doubled state"])
     })
 }
-doubledLog.rawValue.runStateful(1)  // (Writer(2, ["incremented to 2", "doubled state"]), 4)
+doubledLog.rawValue.run(1)  // (Writer(2, ["incremented to 2", "doubled state"]), 4)
 ```
 
 ### `OptionalTStateful` (wraps `Stateful<S, A>?`, outer = Optional, inner = Stateful)
@@ -269,7 +269,7 @@ import DataStructureOperators // Operators (<£>, <*>, >>-, >=>…), also for th
 | `Stateful<S, A>` | `State s a` (no general `StateT s m`) |
 | `.eval(_:)` | `evalState` |
 | `.exec(_:)` | `execState` |
-| `.runStateful(_:)` | `runState` |
+| `.run(_:)` | `runState` |
 | `Stateful.get` | `get` |
 | `Stateful.gets` | `gets` |
 | `Stateful.put` | `put` |

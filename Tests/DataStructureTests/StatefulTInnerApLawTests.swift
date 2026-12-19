@@ -29,8 +29,8 @@ private func expectSameRun<A: Equatable>(
     sourceLocation: SourceLocation = #_sourceLocation
 ) {
     for initial in initialStates {
-        let (actualValue, actualState) = actual.runStateful(initial)
-        let (expectedValue, expectedState) = expected.runStateful(initial)
+        let (actualValue, actualState) = actual.run(initial)
+        let (expectedValue, expectedState) = expected.run(initial)
         #expect(actualValue == expectedValue, sourceLocation: sourceLocation)
         #expect(actualState == expectedState, sourceLocation: sourceLocation)
     }
@@ -95,7 +95,7 @@ private func expectSameRun<A: Equatable>(
     @Test func leftFunctionSkipsRightStateEffect() {
         let sf: Stateful<Int, Either<String, @Sendable (Int) -> Int>> = step({ $0 + 1 }, .left("e"))
         let sa: Stateful<Int, Either<String, Int>> = step({ $0 + 10 }, .right(1))
-        let (value, state) = StatefulTEither.apply(sf.statefulT, sa.statefulT).rawValue.runStateful(0)
+        let (value, state) = StatefulTEither.apply(sf.statefulT, sa.statefulT).rawValue.run(0)
         #expect(value == .left("e"))
         #expect(state == 1)
     }
@@ -160,8 +160,8 @@ private func expectSameRun<A: Equatable>(
     @Test func noneSkipsRightStateEffectInEverySequencingFunction() {
         let none: Stateful<Int, Int?> = step({ $0 + 1 }, nil)
         let some: Stateful<Int, String?> = step({ $0 + 10 }, .some("x"))
-        #expect(none.statefulT.seqRight(some.statefulT).rawValue.runStateful(0) == (nil, 1))
-        #expect(none.statefulT.seqLeft(some.statefulT).rawValue.runStateful(0) == (nil, 1))
+        #expect(none.statefulT.seqRight(some.statefulT).rawValue.run(0) == (nil, 1))
+        #expect(none.statefulT.seqLeft(some.statefulT).rawValue.run(0) == (nil, 1))
     }
 }
 
@@ -224,7 +224,7 @@ private func expectSameRun<A: Equatable>(
     @Test func failedFunctionDoesNotRunRightHandSide() {
         let sf: Stateful<Int, Result<@Sendable (Int) -> Int, StatefulApError>> = step({ $0 + 1 }, .failure(.function))
         let sa: Stateful<Int, Result<Int, StatefulApError>> = step({ $0 + 10 }, .success(1))
-        let (value, state) = StatefulTResult.apply(sf.statefulT, sa.statefulT).rawValue.runStateful(0)
+        let (value, state) = StatefulTResult.apply(sf.statefulT, sa.statefulT).rawValue.run(0)
         #expect(value == .failure(.function))
         #expect(state == 1)
     }

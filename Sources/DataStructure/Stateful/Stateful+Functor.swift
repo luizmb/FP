@@ -5,7 +5,7 @@ public extension Stateful {
     /// Transforms the produced value, leaving the state-transition untouched — named after the classic Haskell State API.
     /// fmap :: (a -> b) -> Stateful s a -> Stateful s b
     func mapStateful<B>(_ fn: @escaping @Sendable (A) -> B) -> Stateful<S, B> {
-        Stateful<S, B> { s in fn(self.run(&s)) }
+        Stateful<S, B> { s in fn(self.runInPlace(&s)) }
     }
 
     /// Transforms the produced value, leaving the state-transition untouched (the `Functor.map` for `Stateful`).

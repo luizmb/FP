@@ -71,7 +71,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.rawValue.run(&state)
+            result.rawValue.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -96,7 +96,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.rawValue.run(&state)
+            result.rawValue.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)
@@ -121,7 +121,7 @@
             var state = 5
             var cancellables = Set<AnyCancellable>()
             var capturedValue: Int?
-            result.rawValue.run(&state)
+            result.rawValue.runInPlace(&state)
                 .eraseToAnyPublisher()
                 .sink(receiveCompletion: ignore, receiveValue: { capturedValue = $0 })
                 .store(in: &cancellables)

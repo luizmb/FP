@@ -9,12 +9,12 @@ private typealias G<V> = Gen<SplitMix64, V>
 private extension Stateful where S == SplitMix64 {
     func value(seed: UInt64) -> A {
         var rng = SplitMix64(seed: seed)
-        return run(&rng)
+        return runInPlace(&rng)
     }
 
     func values(seed: UInt64, count: Int) -> [A] {
         var rng = SplitMix64(seed: seed)
-        return array(ofCount: count).run(&rng)
+        return array(ofCount: count).runInPlace(&rng)
     }
 }
 

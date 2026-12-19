@@ -41,7 +41,7 @@ struct LensZoomTests {
             n += 1
             return snapshot
         }
-        let (result, final) = countLens.zoom(counter).runStateful(initial)
+        let (result, final) = countLens.zoom(counter).run(initial)
         #expect(result == "0")
         #expect(final.value == 1)
         #expect(final.address.street == "1st Ave")
@@ -49,14 +49,14 @@ struct LensZoomTests {
 
     @Test func zoom_voidResult_mutatesSubState() {
         let increment = Stateful<Int, Void> { $0 += 10 }
-        let (_, final) = countLens.zoom(increment).runStateful(initial)
+        let (_, final) = countLens.zoom(increment).run(initial)
         #expect(final.value == 10)
         #expect(final.items == [1, 2, 3])
     }
 
     @Test func zoom_composedLenses_mutatesNestedSubState() {
         let streetUpper = Stateful<String, Void> { $0 = $0.uppercased() }
-        let (_, final) = addressLens.compose(streetLens).zoom(streetUpper).runStateful(initial)
+        let (_, final) = addressLens.compose(streetLens).zoom(streetUpper).run(initial)
         #expect(final.address.street == "1ST AVE")
         #expect(final.value == 0)
     }
@@ -74,7 +74,7 @@ struct PrismZoomTests {
             n *= 2
             return old
         }
-        let (result, final) = homePrism.zoom(double).runStateful(.home(5))
+        let (result, final) = homePrism.zoom(double).run(.home(5))
         #expect(result == 5)
         guard case let .home(v) = final else { Issue.record("Expected .home"); return }
         #expect(v == 10)
@@ -82,7 +82,7 @@ struct PrismZoomTests {
 
     @Test func zoom_miss_returnsNilAndLeavesStateUnchanged() {
         let double = Stateful<Int, Int> { n in n *= 2; return n }
-        let (result, final) = homePrism.zoom(double).runStateful(.other)
+        let (result, final) = homePrism.zoom(double).run(.other)
         #expect(result == nil)
         guard case .other = final else { Issue.record("Expected .other"); return }
     }
@@ -100,21 +100,21 @@ struct AffineTraversalZoomTests {
             n += 100
             return old
         }
-        let (result, final) = [Int].ix(1).zoom(pop).runStateful([10, 20, 30])
+        let (result, final) = [Int].ix(1).zoom(pop).run([10, 20, 30])
         #expect(result == 20)
         #expect(final == [10, 120, 30])
     }
 
     @Test func zoom_miss_returnsNilAndLeavesStateUnchanged() {
         let pop = Stateful<Int, Int> { n in n += 100; return n }
-        let (result, final) = [Int].ix(9).zoom(pop).runStateful([10, 20, 30])
+        let (result, final) = [Int].ix(9).zoom(pop).run([10, 20, 30])
         #expect(result == nil)
         #expect(final == [10, 20, 30])
     }
 
     @Test func zoom_dictionary_hit() {
         let increment = Stateful<Int, Void> { $0 += 1 }
-        let (_, final) = [String: Int].ix(key: "a").zoom(increment).runStateful(["a": 5, "b": 2])
+        let (_, final) = [String: Int].ix(key: "a").zoom(increment).run(["a": 5, "b": 2])
         #expect(final["a"] == 6)
         #expect(final["b"] == 2)
     }

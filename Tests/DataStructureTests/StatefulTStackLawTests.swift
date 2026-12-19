@@ -30,8 +30,8 @@ private func expectSame<A: Equatable>(
     sourceLocation: SourceLocation = #_sourceLocation
 ) {
     for initial in initialStates {
-        let (actualValue, actualState) = actual.runStateful(initial)
-        let (expectedValue, expectedState) = expected.runStateful(initial)
+        let (actualValue, actualState) = actual.run(initial)
+        let (expectedValue, expectedState) = expected.run(initial)
         #expect(actualValue == expectedValue, sourceLocation: sourceLocation)
         #expect(actualState == expectedState, sourceLocation: sourceLocation)
     }
@@ -76,7 +76,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack(step({ $0 + 1 }, [1, 2]))
         let reversed: Stack<Int> = stack.mapStateT { $0.mapStateful { Array($0.reversed()) } }
-        #expect(reversed.rawValue.runStateful(0) == ([2, 1], 1))
+        #expect(reversed.rawValue.run(0) == ([2, 1], 1))
     }
 
     @Test func liftingProperty() {
@@ -144,7 +144,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack<Int>(step({ $0 + 1 }, .left("e")))
         let recovered: Stack<Int> = stack.mapStateT { $0.mapStateful { $0.isA ? .right(0) : $0 } }
-        #expect(recovered.rawValue.runStateful(0) == (.right(0), 1))
+        #expect(recovered.rawValue.run(0) == (.right(0), 1))
     }
 
     @Test func liftingProperty() {
@@ -188,7 +188,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack(step({ $0 + 1 }, NonEmpty(head: 1, tail: [2])))
         let headOnly: Stack<Int> = stack.mapStateT { $0.mapStateful { NonEmpty(head: $0.head) } }
-        #expect(headOnly.rawValue.runStateful(0) == (NonEmpty(head: 1), 1))
+        #expect(headOnly.rawValue.run(0) == (NonEmpty(head: 1), 1))
     }
 
     @Test func liftingProperty() {
@@ -256,7 +256,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack<Int>(step({ $0 + 1 }, nil))
         let defaulted: Stack<Int> = stack.mapStateT { $0.mapStateful { $0 ?? 0 } }
-        #expect(defaulted.rawValue.runStateful(0) == (.some(0), 1))
+        #expect(defaulted.rawValue.run(0) == (.some(0), 1))
     }
 
     @Test func liftingProperty() {
@@ -316,7 +316,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack(step({ $0 + 1 }, Reader { $0 * 2 }))
         let localised: Stack<Int> = stack.mapStateT { $0.mapStateful { $0.local { $0 + 100 } } }
-        let (reader, state) = localised.rawValue.runStateful(0)
+        let (reader, state) = localised.rawValue.run(0)
         #expect(reader(1) == 202)
         #expect(state == 1)
     }
@@ -386,7 +386,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack<Int>(step({ $0 + 1 }, .failure(.value)))
         let recovered: Stack<Int> = stack.mapStateT { $0.mapStateful(const(Result<Int, StackLawError>.success(0))) }
-        #expect(recovered.rawValue.runStateful(0) == (.success(0), 1))
+        #expect(recovered.rawValue.run(0) == (.success(0), 1))
     }
 
     @Test func liftingProperty() {
@@ -430,7 +430,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack<Int>(step({ $0 + 1 }, .failure(["e"])))
         let cleared: Stack<Int> = stack.mapStateT { $0.mapStateful(const(Validation<[String], Int>.success(0))) }
-        #expect(cleared.rawValue.runStateful(0) == (.success(0), 1))
+        #expect(cleared.rawValue.run(0) == (.success(0), 1))
     }
 
     @Test func liftingProperty() {
@@ -498,7 +498,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func escapeHatch() {
         let stack = Stack(step({ $0 + 1 }, Writer(1, ["a", "b"])))
         let silenced: Stack<Int> = stack.mapStateT { $0.mapStateful { Writer($0.value, []) } }
-        #expect(silenced.rawValue.runStateful(0) == (Writer(1, []), 1))
+        #expect(silenced.rawValue.run(0) == (Writer(1, []), 1))
     }
 
     @Test func liftingProperty() {
@@ -533,8 +533,8 @@ private let identity: @Sendable (Int) -> Int = id
         sourceLocation: SourceLocation = #_sourceLocation
     ) async {
         for initial in initialStates {
-            let (actualStream, actualState) = actual.rawValue.runStateful(initial)
-            let (expectedStream, expectedState) = expected.rawValue.runStateful(initial)
+            let (actualStream, actualState) = actual.rawValue.run(initial)
+            let (expectedStream, expectedState) = expected.rawValue.run(initial)
             let actualValues = await collectAll(actualStream)
             let expectedValues = await collectAll(expectedStream)
             #expect(actualValues == expectedValues, sourceLocation: sourceLocation)
@@ -573,7 +573,7 @@ private let identity: @Sendable (Int) -> Int = id
             s *= 10
             return streamOf([1, 2])
         })
-        let (stream, state) = Stack<String>.apply(functions, arguments).rawValue.runStateful(0)
+        let (stream, state) = Stack<String>.apply(functions, arguments).rawValue.run(0)
         let streamValues = await collectAll(stream)
         #expect(streamValues == ["f1", "f2", "g1", "g2"])
         #expect(state == 10)
@@ -582,7 +582,7 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func liftA2IsCartesianNotZip() async {
         let lhs = Stack<Int>(.pure(streamOf([1, 2])))
         let rhs = Stack<Int>(.pure(streamOf([10, 20])))
-        let (stream, _) = Stack<Int>.liftA2 { (a: Int, b: Int) in a + b }(lhs, rhs).rawValue.runStateful(0)
+        let (stream, _) = Stack<Int>.liftA2 { (a: Int, b: Int) in a + b }(lhs, rhs).rawValue.run(0)
         let streamValues = await collectAll(stream)
         #expect(streamValues == [11, 21, 12, 22])
     }
@@ -590,8 +590,8 @@ private let identity: @Sendable (Int) -> Int = id
     @Test func seqRightAndSeqLeftAreCartesian() async {
         let lhs = { Stack<Int>(.pure(streamOf([1, 2]))) }
         let rhs = { Stack<String>(.pure(streamOf(["a", "b"]))) }
-        let (right, _) = lhs().seqRight(rhs()).rawValue.runStateful(0)
-        let (left, _) = lhs().seqLeft(rhs()).rawValue.runStateful(0)
+        let (right, _) = lhs().seqRight(rhs()).rawValue.run(0)
+        let (left, _) = lhs().seqLeft(rhs()).rawValue.run(0)
         let rightValues = await collectAll(right)
         #expect(rightValues == ["a", "b", "a", "b"])
         let leftValues = await collectAll(left)
@@ -604,7 +604,7 @@ private let identity: @Sendable (Int) -> Int = id
             return streamOf([1, 2, 3])
         })
         let replaced: Stack<Int> = stack.mapStateT { $0.mapStateful(const(streamOf([9]))) }
-        let (stream, state) = replaced.rawValue.runStateful(0)
+        let (stream, state) = replaced.rawValue.run(0)
         let streamValues = await collectAll(stream)
         #expect(streamValues == [9])
         #expect(state == 1)
@@ -615,7 +615,7 @@ private let identity: @Sendable (Int) -> Int = id
             s += 1
             return streamOf([1, 2])
         }
-        let (stream, state) = nested.statefulT.rawValue.runStateful(0)
+        let (stream, state) = nested.statefulT.rawValue.run(0)
         let streamValues = await collectAll(stream)
         #expect(streamValues == [1, 2])
         #expect(state == 1)

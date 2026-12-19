@@ -18,7 +18,7 @@ import Testing
                 return Writer("\(n)", ["inner"])
             })
         }
-        let (w, finalState) = result.rawValue.runStateful(5)
+        let (w, finalState) = result.rawValue.run(5)
         #expect(w.value == "5")
         #expect(w.log == ["outer", "inner"])
         #expect(finalState == 60)

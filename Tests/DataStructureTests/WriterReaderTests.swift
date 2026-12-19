@@ -8,7 +8,7 @@ import Testing
     @Test func map() {
         let w = Writer<[String], Reader<Int, Int>>(Reader { $0 }, ["log"])
         let mapped = w.writerT.map { $0 * 2 }.rawValue
-        #expect(mapped.value.runReader(5) == 10)
+        #expect(mapped.value.run(5) == 10)
         #expect(mapped.log == ["log"])
     }
 
@@ -19,7 +19,7 @@ import Testing
         )
         let wa = Writer<[String], Reader<Int, Int>>(Reader { $0 }, ["val"])
         let result = WriterTReader.apply(wf.writerT, wa.writerT).rawValue
-        #expect(result.value.runReader(3) == "6")
+        #expect(result.value.run(3) == "6")
         #expect(result.log == ["fn", "val"])
     }
 
@@ -27,7 +27,7 @@ import Testing
         let lhs = Writer<[String], Reader<Int, Int>>(Reader { $0 }, ["a"])
         let rhs = Writer<[String], Reader<Int, String>>(Reader { "\($0)" }, ["b"])
         let result = lhs.writerT.seqRight(rhs.writerT).rawValue
-        #expect(result.value.runReader(7) == "7")
+        #expect(result.value.run(7) == "7")
         #expect(result.log == ["a", "b"])
     }
 
@@ -36,7 +36,7 @@ import Testing
     @Test func readerTWriterMap() {
         let r: Reader<Int, Writer<[String], Int>> = Reader { env in Writer(env, ["x"]) }
         let mapped = r.readerT.map { $0 * 2 }.rawValue
-        let w = mapped.runReader(4)
+        let w = mapped.run(4)
         #expect(w.value == 8)
         #expect(w.log == ["x"])
     }
@@ -46,7 +46,7 @@ import Testing
         let result = r.readerT.flatMap { n in
             ReaderTWriter(Reader<Int, Writer<[String], String>> { env in Writer("\(n * env)", ["inner"]) })
         }.rawValue
-        let w = result.runReader(5)
+        let w = result.run(5)
         #expect(w.value == "25")
         #expect(w.log == ["outer", "inner"])
     }

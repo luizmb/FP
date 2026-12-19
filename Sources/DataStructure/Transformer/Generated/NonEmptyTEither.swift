@@ -303,6 +303,22 @@ public extension NonEmptyTEither {
         traverse { $0 }
     }
 
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Array` (every combination).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> [B]) -> [NonEmptyTEither<L, B>] {
+        rawValue
+            .traverse { (inner: Either<L, A>) -> [Either<L, B>] in inner.traverse(fn) }
+            .map { NonEmptyTEither<L, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> [NonEmptyTEither<L, B>] where A == [B] {
+        traverse { $0 }
+    }
+
     /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
     /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
     /// - Parameter fn: The effectful function.
@@ -316,6 +332,38 @@ public extension NonEmptyTEither {
     /// Turns a stack of effects into the effect of a stack.
     /// sequence :: Applicative f => t (f b) -> f (t b)
     func sequence<B: Sendable, FE: Error>() -> Result<NonEmptyTEither<L, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Either` (stops at the first `left`).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FL: Sendable>(_ fn: (A) -> Either<FL, B>) -> Either<FL, NonEmptyTEither<L, B>> {
+        rawValue
+            .traverse { (inner: Either<L, A>) -> Either<FL, Either<L, B>> in inner.traverse(fn) }
+            .map { NonEmptyTEither<L, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FL: Sendable>() -> Either<FL, NonEmptyTEither<L, B>> where A == Either<FL, B> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Validation` (accumulates every failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Semigroup>(_ fn: (A) -> Validation<FE, B>) -> Validation<FE, NonEmptyTEither<L, B>> {
+        rawValue
+            .traverse { (inner: Either<L, A>) -> Validation<FE, Either<L, B>> in inner.traverse(fn) }
+            .map { NonEmptyTEither<L, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Semigroup>() -> Validation<FE, NonEmptyTEither<L, B>> where A == Validation<FE, B> {
         traverse { $0 }
     }
 

@@ -16,8 +16,8 @@
     ) -> (Stateful<S, any Publisher<A, E>>, Stateful<S, any Publisher<B, E>>) -> Stateful<S, any Publisher<C, E>> {
         { sa, sb in
             Stateful<S, any Publisher<C, E>> { s in
-                let publisherA = sa.run(&s)
-                let publisherB = sb.run(&s)
+                let publisherA = sa.runInPlace(&s)
+                let publisherB = sb.runInPlace(&s)
                 return AnyPublisher<C, E>.liftA2(fn)(publisherA, publisherB)
             }
         }
@@ -30,8 +30,8 @@
         _ rhs: Stateful<S, any Publisher<B, E>>
     ) -> Stateful<S, any Publisher<B, E>> {
         Stateful<S, any Publisher<B, E>> { s in
-            let left = lhs.run(&s)
-            let right = rhs.run(&s)
+            let left = lhs.runInPlace(&s)
+            let right = rhs.runInPlace(&s)
             return AnyPublisher<B, E>.seqRight(left, right)
         }
     }
@@ -43,8 +43,8 @@
         _ rhs: Stateful<S, any Publisher<B, E>>
     ) -> Stateful<S, any Publisher<A, E>> {
         Stateful<S, any Publisher<A, E>> { s in
-            let left = lhs.run(&s)
-            let right = rhs.run(&s)
+            let left = lhs.runInPlace(&s)
+            let right = rhs.runInPlace(&s)
             return AnyPublisher<A, E>.seqLeft(left, right)
         }
     }

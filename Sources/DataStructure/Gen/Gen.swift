@@ -32,8 +32,8 @@ import Foundation
 ///
 /// ```swift
 /// var rng = SplitMix64(seed: 42) // reproducible: same seed, same values
-/// let value = die.run(&rng)
-/// let many = die.array(ofCount: 100).run(&rng)
+/// let value = die.runInPlace(&rng)
+/// let many = die.array(ofCount: 100).runInPlace(&rng)
 /// ```
 ///
 /// - SeeAlso: ``Stateful``, ``SplitMix64``, ``AnyRandomNumberGenerator``

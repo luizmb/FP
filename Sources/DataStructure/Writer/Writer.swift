@@ -44,7 +44,7 @@ import Foundation
 /// ## Extracting values
 ///
 /// ```swift
-/// let (value, log) = writer.runWriter()   // both value and log
+/// let (value, log) = writer.run()   // both value and log
 /// let value = writer.evalWriter()         // just the value
 /// let log = writer.execWriter()           // just the log
 /// ```
@@ -83,7 +83,7 @@ public struct Writer<W: Monoid, A> {
     }
 
     /// Returns a tuple `(value, log)`.
-    public func runWriter() -> (A, W) { (value, log) }
+    public func run() -> (value: A, log: W) { (value, log) }
     /// Returns only the computed value, discarding the log.
     public func evalWriter() -> A { value }
     /// Returns only the accumulated log, discarding the value.

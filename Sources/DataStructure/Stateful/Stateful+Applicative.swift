@@ -7,8 +7,8 @@ public extension Stateful {
     /// Follows Reader's convention: `A` is the result type, `Input` is the argument type.
     static func apply<Input>(_ sf: Stateful<S, @Sendable (Input) -> A>, _ sa: Stateful<S, Input>) -> Stateful<S, A> {
         Stateful<S, A> { s in
-            let f = sf.run(&s)
-            let a = sa.run(&s)
+            let f = sf.runInPlace(&s)
+            let a = sa.runInPlace(&s)
             return f(a)
         }
     }
@@ -17,8 +17,8 @@ public extension Stateful {
     /// Runs both left-to-right, threading state through both, and keeps only the right-hand value.
     func seqRight<B>(_ other: Stateful<S, B>) -> Stateful<S, B> {
         Stateful<S, B> { s in
-            _ = self.run(&s)
-            return other.run(&s)
+            _ = self.runInPlace(&s)
+            return other.runInPlace(&s)
         }
     }
 
@@ -26,8 +26,8 @@ public extension Stateful {
     /// Runs both left-to-right, threading state through both, and keeps only the left-hand value.
     func seqLeft<B>(_ other: Stateful<S, B>) -> Stateful<S, A> {
         Stateful<S, A> { s in
-            let a = self.run(&s)
-            _ = other.run(&s)
+            let a = self.runInPlace(&s)
+            _ = other.runInPlace(&s)
             return a
         }
     }
@@ -39,8 +39,8 @@ public extension Stateful {
     ) -> @Sendable (Stateful<S, A>, Stateful<S, B>) -> Stateful<S, C> {
         { sa, sb in
             Stateful<S, C> { s in
-                let a = sa.run(&s)
-                let b = sb.run(&s)
+                let a = sa.runInPlace(&s)
+                let b = sb.runInPlace(&s)
                 return fn(a, b)
             }
         }
@@ -56,9 +56,9 @@ public extension Stateful {
     ) -> Stateful<S, A>
     where A == (A1, A2, repeat each Ax) {
         Stateful<S, A> { s in
-            let a1 = first.run(&s)
-            let a2 = second.run(&s)
-            return (a1, a2, repeat (each additional).run(&s))
+            let a1 = first.runInPlace(&s)
+            let a2 = second.runInPlace(&s)
+            return (a1, a2, repeat (each additional).runInPlace(&s))
         }
     }
 }

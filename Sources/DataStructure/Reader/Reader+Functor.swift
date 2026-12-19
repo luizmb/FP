@@ -27,7 +27,7 @@ public extension Reader {
     func contramap<GlobalEnvironment>(
         _ fn: @escaping @Sendable (GlobalEnvironment) -> Environment
     ) -> Reader<GlobalEnvironment, Output> {
-        .init { @Sendable env in self.runReader(fn(env)) }
+        .init { @Sendable env in self.run(fn(env)) }
     }
 
     /// Curried, point-free form of ``contramap(_:)``.
@@ -43,7 +43,7 @@ public extension Reader {
     func mapReader<O1>(
         _ fn: @escaping @Sendable (Output) -> O1
     ) -> Reader<Environment, O1> {
-        .init { @Sendable env in fn(self.runReader(env)) }
+        .init { @Sendable env in fn(self.run(env)) }
     }
 
     /// Maps both the environment (contravariantly) and the output (covariantly) at once —
@@ -57,7 +57,7 @@ public extension Reader {
         _ contramap: @escaping @Sendable (GlobalEnvironment) -> Environment,
         _ mapReader: @escaping @Sendable (Output) -> O1
     ) -> Reader<GlobalEnvironment, O1> {
-        .init { @Sendable env in mapReader(self.runReader(contramap(env))) }
+        .init { @Sendable env in mapReader(self.run(contramap(env))) }
     }
 
     /// Curried, point-free form of ``dimap(_:_:)``.

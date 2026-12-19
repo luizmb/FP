@@ -1,15 +1,6 @@
 {
-  "originHash" : "866f06e537e5caaa6e7818c545365be11d7d9977cfc77c7f8af1aa2b3aa83ae4",
+  "originHash" : "fb23e15ecd12a7ee75def1f6a9d5281e896d86facad50ed014b6b2d2cbfbc485",
   "pins" : [
-    {
-      "identity" : "benchmark",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ordo-one/benchmark",
-      "state" : {
-        "revision" : "595d8db7d9d612ecf256ebf659c20aeec338c5ca",
-        "version" : "1.34.1"
-      }
-    },
     {
       "identity" : "hdrhistogram-swift",
       "kind" : "remoteSourceControl",
@@ -20,12 +11,21 @@
       }
     },
     {
-      "identity" : "package-jemalloc",
+      "identity" : "malloc-interposer",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/ordo-one/package-jemalloc.git",
+      "location" : "https://github.com/ordo-one/malloc-interposer.git",
       "state" : {
-        "revision" : "e8a5db026963f5bfeac842d9d3f2cc8cde323b49",
-        "version" : "1.0.0"
+        "revision" : "e4385a5c5c344c5de84bf84a78f2a359801fa585",
+        "version" : "1.5.0"
+      }
+    },
+    {
+      "identity" : "package-benchmark",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ordo-one/package-benchmark",
+      "state" : {
+        "revision" : "def9afdba446b03efbbbcecb3b892e97e8294214",
+        "version" : "1.38.0"
       }
     },
     {

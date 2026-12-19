@@ -9,8 +9,8 @@ public extension Stateful {
     /// - Returns: A `Stateful` that runs `self`, then the computation `fn` produces, threading state through both.
     func flatMap<B>(_ fn: @escaping @Sendable (A) -> Stateful<S, B>) -> Stateful<S, B> {
         Stateful<S, B> { s in
-            let a = self.run(&s)
-            return fn(a).run(&s)
+            let a = self.runInPlace(&s)
+            return fn(a).runInPlace(&s)
         }
     }
 

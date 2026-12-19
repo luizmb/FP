@@ -58,10 +58,10 @@ import Testing
                 return s
             }
         })
-        #expect((double <£> stack).rawValue(2).runStateful(1) == (6, 3))
-        #expect((stack <&> double).rawValue(2).runStateful(1) == (6, 3))
-        #expect((stack £> "x").rawValue(2).runStateful(1) == ("x", 3))
-        #expect(("x" <£ stack).rawValue(2).runStateful(1) == ("x", 3))
+        #expect((double <£> stack).rawValue(2).run(1) == (6, 3))
+        #expect((stack <&> double).rawValue(2).run(1) == (6, 3))
+        #expect((stack £> "x").rawValue(2).run(1) == ("x", 3))
+        #expect(("x" <£ stack).rawValue(2).run(1) == ("x", 3))
     }
 
     @Test func readerTWriterOperators() {

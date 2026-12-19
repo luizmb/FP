@@ -11,12 +11,12 @@ extension Stateful {
         _ fn: @escaping @Sendable (Inner) -> Stateful<S, Either<L, B>>
     ) -> Stateful<S, Either<L, B>> where A == Either<L, Inner> {
         Stateful<S, Either<L, B>> { s in
-            switch self.run(&s) {
+            switch self.runInPlace(&s) {
             case let .left(l):
                 .left(l)
 
             case let .right(a):
-                fn(a).run(&s)
+                fn(a).runInPlace(&s)
             }
         }
     }

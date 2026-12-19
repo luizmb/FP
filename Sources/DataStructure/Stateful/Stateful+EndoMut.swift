@@ -23,7 +23,7 @@ public extension Stateful where A == Void {
     /// let reducer: EndoMut<AppState> = stateLens.lift(statefulAction.toEndoMut())
     /// ```
     func toEndoMut() -> EndoMut<S> {
-        EndoMut(run)
+        EndoMut(runInPlace)
     }
 }
 

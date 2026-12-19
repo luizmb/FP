@@ -206,6 +206,22 @@ public extension WriterTNonEmpty {
         traverse { $0 }
     }
 
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Array` (every combination).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> [B]) -> [WriterTNonEmpty<W, B>] {
+        rawValue
+            .traverse { (inner: NonEmpty<A>) -> [NonEmpty<B>] in inner.traverse(fn) }
+            .map { WriterTNonEmpty<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> [WriterTNonEmpty<W, B>] where A == [B] {
+        traverse { $0 }
+    }
+
     /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
     /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
     /// - Parameter fn: The effectful function.
@@ -219,6 +235,38 @@ public extension WriterTNonEmpty {
     /// Turns a stack of effects into the effect of a stack.
     /// sequence :: Applicative f => t (f b) -> f (t b)
     func sequence<B: Sendable, FE: Error>() -> Result<WriterTNonEmpty<W, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Either` (stops at the first `left`).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FL: Sendable>(_ fn: (A) -> Either<FL, B>) -> Either<FL, WriterTNonEmpty<W, B>> {
+        rawValue
+            .traverse { (inner: NonEmpty<A>) -> Either<FL, NonEmpty<B>> in inner.traverse(fn) }
+            .map { WriterTNonEmpty<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FL: Sendable>() -> Either<FL, WriterTNonEmpty<W, B>> where A == Either<FL, B> {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Validation` (accumulates every failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Semigroup>(_ fn: (A) -> Validation<FE, B>) -> Validation<FE, WriterTNonEmpty<W, B>> {
+        rawValue
+            .traverse { (inner: NonEmpty<A>) -> Validation<FE, NonEmpty<B>> in inner.traverse(fn) }
+            .map { WriterTNonEmpty<W, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Semigroup>() -> Validation<FE, WriterTNonEmpty<W, B>> where A == Validation<FE, B> {
         traverse { $0 }
     }
 

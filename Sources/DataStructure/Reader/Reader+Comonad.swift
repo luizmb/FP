@@ -4,14 +4,14 @@ import CoreFP
 public extension Reader where Environment: Monoid & Sendable {
     /// extract :: Reader Env A -> A
     /// Run the reader with the Monoid identity (empty environment).
-    var extract: Output { runReader(Environment.identity) }
+    var extract: Output { run(Environment.identity) }
 
     /// extend :: (Reader Env A -> B) -> Reader Env A -> Reader Env B
     /// extend f r = Reader { e -> f (Reader { e' -> r.run(e <> e') }) }
     /// For each outer env e, build a "shifted" reader and apply f.
     func extend<B>(_ f: @escaping @Sendable (Reader<Environment, Output>) -> B) -> Reader<Environment, B> {
         Reader<Environment, B> { e in
-            f(Reader { e2 in self.runReader(Environment.combine(e, e2)) })
+            f(Reader { e2 in self.run(Environment.combine(e, e2)) })
         }
     }
 

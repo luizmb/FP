@@ -15,10 +15,10 @@
             -> Reader<Environment, any Publisher<B, E>>
             where Output == any Publisher<A, E> {
             Reader<Environment, any Publisher<B, E>> { env in
-                self.runReader(env)
+                self.run(env)
                     .eraseToAnyPublisher()
                     .concatMap { a in
-                        fn(a).runReader(env).eraseToAnyPublisher()
+                        fn(a).run(env).eraseToAnyPublisher()
                     }
             }
         }

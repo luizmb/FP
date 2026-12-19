@@ -57,7 +57,7 @@ import Testing
         let stack = nested.statefulT
         let next: @Sendable (Int) -> StatefulTEither<Int, String, Int> = const(StatefulTEither(Stateful { .right($0 * 10) }))
 
-        let (value, state) = stack.flatMap(next).rawValue.runStateful(0)
+        let (value, state) = stack.flatMap(next).rawValue.run(0)
         #expect(value == .right(10))
         #expect(state == 1)
     }

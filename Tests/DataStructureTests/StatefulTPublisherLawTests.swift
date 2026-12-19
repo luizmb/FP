@@ -40,8 +40,8 @@
             sourceLocation: SourceLocation = #_sourceLocation
         ) {
             for initial in initialStates {
-                let (actualPublisher, actualState) = actual.rawValue.runStateful(initial)
-                let (expectedPublisher, expectedState) = expected.rawValue.runStateful(initial)
+                let (actualPublisher, actualState) = actual.rawValue.run(initial)
+                let (expectedPublisher, expectedState) = expected.rawValue.run(initial)
                 #expect(collect(actualPublisher) == collect(expectedPublisher), sourceLocation: sourceLocation)
                 #expect(actualState == expectedState, sourceLocation: sourceLocation)
             }
@@ -81,9 +81,9 @@
             guard #available(iOS 16, macOS 13, tvOS 16, watchOS 9, *) else { return }
             typealias Stack<A> = StatefulTPublisher<Int, Failure, A>
             let add: @Sendable (Int, Int) -> Int = { $0 + $1 }
-            let (sum, sumState) = Stack<Int>.liftA2(add)(stack([1, 2]), stack([10, 20])).rawValue.runStateful(0)
-            let (right, _) = stack([1, 2]).seqRight(stack([10, 20])).rawValue.runStateful(0)
-            let (left, _) = stack([1, 2]).seqLeft(stack([10, 20])).rawValue.runStateful(0)
+            let (sum, sumState) = Stack<Int>.liftA2(add)(stack([1, 2]), stack([10, 20])).rawValue.run(0)
+            let (right, _) = stack([1, 2]).seqRight(stack([10, 20])).rawValue.run(0)
+            let (left, _) = stack([1, 2]).seqLeft(stack([10, 20])).rawValue.run(0)
             #expect(collect(sum) == [11, 21, 12, 22])
             #expect(sumState == 2)
             #expect(collect(right) == [10, 20, 10, 20])
@@ -95,7 +95,7 @@
             let firstOnly: StatefulTPublisher<Int, Failure, Int> = stack([1, 2, 3]).mapStateT { stateful in
                 stateful.mapStateful { $0.eraseToAnyPublisher().first().eraseToAnyPublisher() }
             }
-            let (publisher, state) = firstOnly.rawValue.runStateful(0)
+            let (publisher, state) = firstOnly.rawValue.run(0)
             #expect(collect(publisher) == [1])
             #expect(state == 1)
         }
@@ -106,7 +106,7 @@
                 s += 1
                 return [1, 2].publisher.setFailureType(to: Failure.self).eraseToAnyPublisher()
             }
-            let (publisher, state) = nested.statefulT.rawValue.runStateful(0)
+            let (publisher, state) = nested.statefulT.rawValue.run(0)
             #expect(collect(publisher) == [1, 2])
             #expect(state == 1)
         }

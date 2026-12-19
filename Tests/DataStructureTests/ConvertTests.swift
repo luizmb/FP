@@ -131,6 +131,6 @@ private let length = Convert<String, [Int], ParseError> { .success([$0.count]) }
 
     @Test func readerTReader() {
         let stack = ReaderTReader<Int, String, String> { outer in Reader { "\($0)\(outer)" } }
-        #expect(stack.contramap { (text: String) in text.count }.run("abc").runReader("n") == "n3")
+        #expect(stack.contramap { (text: String) in text.count }.run("abc").run("n") == "n3")
     }
 }

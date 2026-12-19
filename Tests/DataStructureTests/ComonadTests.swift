@@ -96,37 +96,37 @@ import Testing
         // extend f r = Reader { e -> f(Reader { e' -> r.run(e <> e') }) }
         let r = Reader<String, Int> { $0.count }
         // f takes a reader and runs it with "!" to get the length of (e <> "!")
-        let result = r.extend { inner in inner.runReader("!") }
-        // result.runReader("abc") = f(Reader { e' -> ("abc" <> e').count }) with e' = "!"
+        let result = r.extend { inner in inner.run("!") }
+        // result.run("abc") = f(Reader { e' -> ("abc" <> e').count }) with e' = "!"
         //   = ("abc" + "!").count = 4
-        #expect(result.runReader("abc") == 4)
+        #expect(result.run("abc") == 4)
     }
 
     @Test func readerExtendFreeCurried() {
         let r = Reader<String, Int> { $0.count }
-        let shifted = extend { (inner: Reader<String, Int>) in inner.runReader("xx") }
-        // shifted(r).runReader("hello") = r.runReader("hello" <> "xx") = 7
-        #expect(shifted(r).runReader("hello") == 7)
+        let shifted = extend { (inner: Reader<String, Int>) in inner.run("xx") }
+        // shifted(r).run("hello") = r.run("hello" <> "xx") = 7
+        #expect(shifted(r).run("hello") == 7)
     }
 
     @Test func readerDuplicate() {
         let r = Reader<String, Int> { $0.count }
         let dup = r.duplicate
-        // dup.runReader("abc") = Reader { e' -> r.runReader("abc" <> e') }
-        // dup.runReader("abc").runReader("de") = r.runReader("abc" + "de") = 5
-        #expect(dup.runReader("abc").runReader("de") == 5)
+        // dup.run("abc") = Reader { e' -> r.run("abc" <> e') }
+        // dup.run("abc").run("de") = r.run("abc" + "de") = 5
+        #expect(dup.run("abc").run("de") == 5)
     }
 
     @Test func readerDuplicateFreeFunction() {
         let r = Reader<String, Int> { $0.count }
         let dup = duplicate(r)
-        #expect(dup.runReader("hi").runReader("!!!") == 5)
+        #expect(dup.run("hi").run("!!!") == 5)
     }
 
     // Comonad law: extract . extend f == f
     @Test func readerComonadLawExtractExtend() {
         let r = Reader<String, Int> { $0.count }
-        let f: @Sendable (Reader<String, Int>) -> Int = { inner in inner.runReader("!!") * 2 }
+        let f: @Sendable (Reader<String, Int>) -> Int = { inner in inner.run("!!") * 2 }
         // extract(extend f r) should equal f(r)
         #expect(extract(r.extend(f)) == f(r))
     }
@@ -135,9 +135,9 @@ import Testing
     @Test func readerComonadLawExtendExtract() {
         let r = Reader<String, Int> { $0.count }
         let result = r.extend { extract($0) }
-        // result.runReader(e) = extract(Reader { e' -> r.runReader(e <> e') })
-        //   = r.runReader(e <> "") = r.runReader(e)
-        #expect(result.runReader("hello") == r.runReader("hello"))
-        #expect(result.runReader("") == r.runReader(""))
+        // result.run(e) = extract(Reader { e' -> r.run(e <> e') })
+        //   = r.run(e <> "") = r.run(e)
+        #expect(result.run("hello") == r.run("hello"))
+        #expect(result.run("") == r.run(""))
     }
 }

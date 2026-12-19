@@ -44,7 +44,7 @@ let loadUser: @Sendable (String) -> Reader<Dependencies, User?> = { id in
 let wholeEnvironment: Reader<Dependencies, Dependencies> = .ask
 let featureCheck: Reader<Dependencies, @Sendable (String) -> Bool> = .asks(get(\.isEnabled))
 
-// running it: Reader is callable (callAsFunction), or use runReader
+// running it: Reader is callable (callAsFunction), or use run
 let live = Dependencies(fetchUser: { User(id: $0, name: "Ada") }, log: ignore, isEnabled: const(true))
 let ada = loadUser("1")(live)
 ```

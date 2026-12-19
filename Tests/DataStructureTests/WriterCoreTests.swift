@@ -12,9 +12,9 @@ import Testing
         #expect(w.log == ["hello"])
     }
 
-    @Test func runWriter() {
+    @Test func run() {
         let w = Writer<[String], Int>(10, ["a"])
-        let (value, log) = w.runWriter()
+        let (value, log) = w.run()
         #expect(value == 10)
         #expect(log == ["a"])
     }

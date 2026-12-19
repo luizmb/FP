@@ -505,8 +505,8 @@ private func expectSameStateful<A: Equatable>(
 ) {
     for env in readerTLawEnvironments {
         for initial in readerTLawEnvironments {
-            let (lhsValue, lhsState) = lhs.rawValue(env).runStateful(initial)
-            let (rhsValue, rhsState) = rhs.rawValue(env).runStateful(initial)
+            let (lhsValue, lhsState) = lhs.rawValue(env).run(initial)
+            let (rhsValue, rhsState) = rhs.rawValue(env).run(initial)
             #expect(lhsValue == rhsValue, sourceLocation: sourceLocation)
             #expect(lhsState == rhsState, sourceLocation: sourceLocation)
         }

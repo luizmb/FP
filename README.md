@@ -2152,7 +2152,7 @@ Reading configuration, keeping a counter, writing a log: these are usually hidde
 
 ### Dependencies: Reader
 
-`Reader<Environment, Output>` is a function waiting for its dependencies. You describe what to compute assuming the environment is there, and supply the real one later, at the edge of your program (or a fake one in a test). Nothing runs until you call `runReader`.
+`Reader<Environment, Output>` is a function waiting for its dependencies. You describe what to compute assuming the environment is there, and supply the real one later, at the edge of your program (or a fake one in a test). Nothing runs until you call `run`.
 
 ```swift
 struct Settings: Sendable { var language: String }
@@ -2160,8 +2160,8 @@ struct Settings: Sendable { var language: String }
 let hello = Reader<Settings, String> { $0.language == "pt" ? "Olá" : "Hello" }
 let welcome = hello.map { "\($0), welcome!" }
 
-welcome.runReader(Settings(language: "pt"))   // "Olá, welcome!"
-welcome.runReader(Settings(language: "en"))   // "Hello, welcome!"
+welcome.run(Settings(language: "pt"))   // "Olá, welcome!"
+welcome.run(Settings(language: "en"))   // "Hello, welcome!"
 ```
 
 `map` and `flatMap` work as before, and every step sees the same environment without you passing it around by hand.
@@ -2209,8 +2209,8 @@ let nextTicket = Stateful<Int, String> { counter in
 }
 
 let twoTickets = nextTicket.flatMap { first in nextTicket.map { second in [first, second] } }
-twoTickets.runStateful(0)    // (["Ticket #1", "Ticket #2"], 2)
-twoTickets.runStateful(10)   // (["Ticket #11", "Ticket #12"], 12)
+twoTickets.run(0)    // (["Ticket #1", "Ticket #2"], 2)
+twoTickets.run(10)   // (["Ticket #11", "Ticket #12"], 12)
 ```
 
 It's called `Stateful` rather than `State` so it doesn't clash with SwiftUI's `@State`.
@@ -2238,7 +2238,7 @@ let pop = Stateful<[Item], Item?> { items in
 // Zoom into the feed array inside AppState
 let appState = AppState(feed: [Item(id: 1, name: "a")])
 let appPop: Stateful<AppState, Item?> = lens(\AppState.feed).zoom(pop)
-let (removedItem, newState) = appPop.runStateful(appState)
+let (removedItem, newState) = appPop.run(appState)
 ```
 
 The outer `S` is always `inout`; only the focused `Part` is extracted and written back.
@@ -2313,12 +2313,12 @@ Other combinators include `.array(ofCount:)`, `.optional()`, `.one(of:)` (unifor
 ```swift
 let die: G<Int> = .int(in: 1...6)
 var rng = SplitMix64(seed: 42)
-let value = die.run(&rng)                      // deterministic: same seed, same value
-let many  = die.array(ofCount: 100).run(&rng)  // deterministic sequence, replayable in a failing test
+let value = die.runInPlace(&rng)                      // deterministic: same seed, same value
+let many  = die.array(ofCount: 100).runInPlace(&rng)  // deterministic sequence, replayable in a failing test
 
 var system = SystemRandomNumberGenerator()
 let liveDie: Gen<SystemRandomNumberGenerator, Int> = .int(in: 1...6)
-let live = liveDie.run(&system)                // entropy, at the edge of the program
+let live = liveDie.runInPlace(&system)                // entropy, at the edge of the program
 ```
 
 `SplitMix64` is a small seedable PRNG, so a failing property-test case can be replayed exactly by rerunning with the same seed.
@@ -3022,7 +3022,7 @@ publisher
     .sink { [weak self] user in self?.update(user) }   // boundary
 
 // 2. Reader — pass dependencies through the environment, not via capture
-reader.runReader(env)            // returns a value; act on `self` next to it
+reader.run(env)            // returns a value; act on `self` next to it
 ```
 
 #### Composition surfaces forbid `inout` captures
@@ -3031,8 +3031,8 @@ reader.runReader(env)            // returns a value; act on `self` next to it
 
 ```swift-sketch
 Stateful<S, B> { s in
-    let f = sf.run(&s)           // run sf first  (state advances)
-    let a = sa.run(&s)           // run sa second (state advances again)
+    let f = sf.runInPlace(&s)           // run sf first  (state advances)
+    let a = sa.runInPlace(&s)           // run sa second (state advances again)
     return ...                   // combine results inside the @Sendable body
 }
 ```

@@ -303,6 +303,38 @@ public extension NonEmptyTResult {
         traverse { $0 }
     }
 
+    /// Runs `fn` on every value, outer layer first, and collects the effects in an `Array` (every combination).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable>(_ fn: (A) -> [B]) -> [NonEmptyTResult<E, B>] {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> [Result<B, E>] in inner.traverse(fn) }
+            .map { NonEmptyTResult<E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable>() -> [NonEmptyTResult<E, B>] where A == [B] {
+        traverse { $0 }
+    }
+
+    /// Runs `fn` on every value, outer layer first, and collects the effects in a `Result` (stops at the first failure).
+    /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
+    /// - Parameter fn: The effectful function.
+    /// - Returns: The stack of results inside the collected effect.
+    func traverse<B: Sendable, FE: Error>(_ fn: (A) -> Result<B, FE>) -> Result<NonEmptyTResult<E, B>, FE> {
+        rawValue
+            .traverse { (inner: Result<A, E>) -> Result<Result<B, E>, FE> in inner.traverse(fn) }
+            .map { NonEmptyTResult<E, B>(rawValue: $0) }
+    }
+
+    /// Turns a stack of effects into the effect of a stack.
+    /// sequence :: Applicative f => t (f b) -> f (t b)
+    func sequence<B: Sendable, FE: Error>() -> Result<NonEmptyTResult<E, B>, FE> where A == Result<B, FE> {
+        traverse { $0 }
+    }
+
     /// Runs `fn` on every value, outer layer first, and collects the effects in an `Either` (stops at the first `left`).
     /// traverse :: Applicative f => (a -> f b) -> t a -> f (t b)
     /// - Parameter fn: The effectful function.

@@ -57,7 +57,7 @@ public extension StatefulTOptional {
     /// - Returns: The inner layer and the final state.
     func run(_ initial: S) -> (value: I, state: S) {
         var state = initial
-        let value = rawValue.run(&state)
+        let value = rawValue.runInPlace(&state)
         return (value, state)
     }
 

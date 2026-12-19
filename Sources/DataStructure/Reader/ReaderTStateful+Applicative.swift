@@ -20,7 +20,7 @@ func liftA2ReaderStateful<Env, S, A, B, C>(
         Reader { env in
             let sa = ra(env)
             let sb = rb(env)
-            return Stateful<S, C> { s in fn(sa.run(&s), sb.run(&s)) }
+            return Stateful<S, C> { s in fn(sa.runInPlace(&s), sb.runInPlace(&s)) }
         }
     }
 }

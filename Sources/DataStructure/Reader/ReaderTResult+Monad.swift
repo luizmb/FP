@@ -9,8 +9,8 @@ extension Reader {
     func flatMapT<A, B, E: Error>(_ fn: @escaping @Sendable (A) -> Reader<Environment, Result<B, E>>) -> Reader<Environment, Result<B, E>>
     where Output == Result<A, E> {
         Reader<Environment, Result<B, E>> { env in
-            self.runReader(env).flatMap { a in
-                fn(a).runReader(env)
+            self.run(env).flatMap { a in
+                fn(a).run(env)
             }
         }
     }

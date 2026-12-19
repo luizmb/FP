@@ -36,28 +36,28 @@ import Testing
 
     @Test func readerExtendOperator() {
         let r = Reader<String, Int> { $0.count }
-        let result = r ->> { inner in inner.runReader("!!!") }
-        // result.runReader("ab") = f(Reader { e' -> ("ab" <> e').count }) with e' = "!!!"
+        let result = r ->> { inner in inner.run("!!!") }
+        // result.run("ab") = f(Reader { e' -> ("ab" <> e').count }) with e' = "!!!"
         //   = ("ab" + "!!!").count = 5
-        #expect(result.runReader("ab") == 5)
+        #expect(result.run("ab") == 5)
     }
 
     @Test func readerExtendOperatorChained() {
         let r = Reader<String, Int> { $0.count }
         let result = r
-            ->> { inner in inner.runReader("!") } // shift env by "!"
-            ->> { inner in inner.runReader("?") } // shift that shifted env by "?"
-        // result.runReader("a") = r.run("a" + "?" + "!") = 3
-        #expect(result.runReader("a") == 3)
+            ->> { inner in inner.run("!") } // shift env by "!"
+            ->> { inner in inner.run("?") } // shift that shifted env by "?"
+        // result.run("a") = r.run("a" + "?" + "!") = 3
+        #expect(result.run("a") == 3)
     }
 
     // MARK: - Reader <<-
 
     @Test func readerFlippedExtendOperator() {
         let r = Reader<String, Int> { $0.count }
-        let f: @Sendable (Reader<String, Int>) -> Int = { inner in inner.runReader("xyz") }
+        let f: @Sendable (Reader<String, Int>) -> Int = { inner in inner.run("xyz") }
         let result: Reader<String, Int> = f <<- r
-        // result.runReader("ab") = ("ab" + "xyz").count = 5
-        #expect(result.runReader("ab") == 5)
+        // result.run("ab") = ("ab" + "xyz").count = 5
+        #expect(result.run("ab") == 5)
     }
 }

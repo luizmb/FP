@@ -31,8 +31,8 @@ typealias G<V> = Gen<SplitMix64, V>
 let die: G<Int> = .int(in: 1...6)
 
 var rng = SplitMix64(seed: 42)
-let value = die.run(&rng)                       // deterministic, same seed gives the same value
-let many = die.array(ofCount: 100).run(&rng)    // [Int], 100 values from one reproducible sequence
+let value = die.runInPlace(&rng)                       // deterministic, same seed gives the same value
+let many = die.array(ofCount: 100).runInPlace(&rng)    // [Int], 100 values from one reproducible sequence
 ```
 
 For entropy, inject `SystemRandomNumberGenerator()` at the edge of the program, no runner creates an RNG for you:
@@ -40,7 +40,7 @@ For entropy, inject `SystemRandomNumberGenerator()` at the edge of the program, 
 ```swift
 var system = SystemRandomNumberGenerator()
 let entropyDie: Gen<SystemRandomNumberGenerator, Int> = .int(in: 1...6)
-let rolled = entropyDie.run(&system)
+let rolled = entropyDie.runInPlace(&system)
 ```
 
 When a property-based test fails on some generated input, print the seed (not the generated value): replay by re-creating `SplitMix64(seed:)` with the printed seed and running the same generator.
@@ -68,8 +68,8 @@ let userGen: G<User> = G.zip(
 ).map(User.init)
 
 var userRng = SplitMix64(seed: 1)
-let oneUser = userGen.run(&userRng)                        // one deterministic User
-let fiftyUsers = userGen.array(ofCount: 50).run(&userRng)  // 50 deterministic Users
+let oneUser = userGen.runInPlace(&userRng)                        // one deterministic User
+let fiftyUsers = userGen.array(ofCount: 50).runInPlace(&userRng)  // 50 deterministic Users
 ```
 
 `flatMap` is what you reach for when a later generator's *shape* depends on an earlier value, for instance, generating an array whose length is itself random:
@@ -88,19 +88,19 @@ let sizedArray: G<[Int]> = G.int(in: 1...3).flatMap { length in
 
 | Combinator | Signature (essence) | Example |
 |---|---|---|
-| `uint64` | `() -> Gen<R, UInt64>` | `Gen.uint64().run(&rng)` |
-| `bool` | `() -> Gen<R, Bool>` | `Gen.bool().run(&rng)` |
-| `int(in:)` | `(ClosedRange<Int>) -> Gen<R, Int>` | `Gen.int(in: 1...6).run(&rng)` |
-| `double(in:)` | `(ClosedRange<Double>) -> Gen<R, Double>` | `Gen.double(in: 0...1).run(&rng)` |
-| `uuid` | `() -> Gen<R, UUID>` | `Gen.uuid().run(&rng)` — well-formed version-4 UUID |
-| `element(of:)` | `(C) -> Gen<R, C.Element?>` | `Gen.element(of: [10, 20, 30]).run(&rng)` — `nil` if empty |
-| `character(in:)` | `(NonEmpty<Character>) -> Gen<R, Character>` | `Gen.character(in: NonEmpty(head: "x", tail: ["y"])).run(&rng)` |
-| `letter` | `() -> Gen<R, Character>` | `Gen.letter().run(&rng)` — `A–Z`, `a–z` |
-| `digit` | `() -> Gen<R, Character>` | `Gen.digit().run(&rng)` — `0–9` |
-| `alphanumeric` | `() -> Gen<R, Character>` | `Gen.alphanumeric().run(&rng)` |
-| `string(of:count:)` | `(Gen<R, Character>, Gen<R, Int>) -> Gen<R, String>` | `Gen.string(of: .letter(), count: .int(in: 5...5)).run(&rng)` |
-| `array(ofCount:)` | `(Int) -> Gen<R, [A]>` or `(Gen<R, Int>) -> Gen<R, [A]>` | `Gen.int(in: 0...9).array(ofCount: 7).run(&rng)` |
-| `optional` | `() -> Gen<R, A?>` | `Gen.int(in: 0...9).optional().run(&rng)` — `nil` or a value, 50/50 |
+| `uint64` | `() -> Gen<R, UInt64>` | `Gen.uint64().runInPlace(&rng)` |
+| `bool` | `() -> Gen<R, Bool>` | `Gen.bool().runInPlace(&rng)` |
+| `int(in:)` | `(ClosedRange<Int>) -> Gen<R, Int>` | `Gen.int(in: 1...6).runInPlace(&rng)` |
+| `double(in:)` | `(ClosedRange<Double>) -> Gen<R, Double>` | `Gen.double(in: 0...1).runInPlace(&rng)` |
+| `uuid` | `() -> Gen<R, UUID>` | `Gen.uuid().runInPlace(&rng)` — well-formed version-4 UUID |
+| `element(of:)` | `(C) -> Gen<R, C.Element?>` | `Gen.element(of: [10, 20, 30]).runInPlace(&rng)` — `nil` if empty |
+| `character(in:)` | `(NonEmpty<Character>) -> Gen<R, Character>` | `Gen.character(in: NonEmpty(head: "x", tail: ["y"])).runInPlace(&rng)` |
+| `letter` | `() -> Gen<R, Character>` | `Gen.letter().runInPlace(&rng)` — `A–Z`, `a–z` |
+| `digit` | `() -> Gen<R, Character>` | `Gen.digit().runInPlace(&rng)` — `0–9` |
+| `alphanumeric` | `() -> Gen<R, Character>` | `Gen.alphanumeric().runInPlace(&rng)` |
+| `string(of:count:)` | `(Gen<R, Character>, Gen<R, Int>) -> Gen<R, String>` | `Gen.string(of: .letter(), count: .int(in: 5...5)).runInPlace(&rng)` |
+| `array(ofCount:)` | `(Int) -> Gen<R, [A]>` or `(Gen<R, Int>) -> Gen<R, [A]>` | `Gen.int(in: 0...9).array(ofCount: 7).runInPlace(&rng)` |
+| `optional` | `() -> Gen<R, A?>` | `Gen.int(in: 0...9).optional().runInPlace(&rng)` — `nil` or a value, 50/50 |
 | `one(of:)` | `(NonEmpty<Gen<R, A>>) -> Gen<R, A>` | `Gen.one(of: NonEmpty(head: .int(in: 0...0), tail: [.int(in: 100...100)]))` |
 | `frequency(_:)` | `(NonEmpty<(Int, Gen<R, A>)>) -> Gen<R, A>` | `Gen.frequency(NonEmpty(head: (10, .int(in: 0...0)), tail: [(1, .int(in: 1...1))]))` — weighted choice |
 
@@ -118,7 +118,7 @@ All higher-order combinators (`array`, `optional`) are instance methods on any `
 | `Gen.one(of:)` | `oneof` | uniform choice between generators |
 | `Gen.frequency(_:)` | `frequency` | weighted choice between generators |
 | `Gen<R, A>` composed via `map`/`flatMap`/`zip` | `arbitrary` + the `Gen` `Monad`/`Applicative` instance | QuickCheck's `Arbitrary` typeclass picks a default generator per type; this library has you construct the generator explicitly and compose it, since Swift has no typeclass-style dispatch |
-| `gen.run(&rng)` | `unGen gen (mkQCGen seed) size` | QuickCheck's `generate` (IO, unseeded) has no counterpart here by design, the RNG is always injected. QuickCheck's shrinking (`shrink`) has no equivalent either, this library generates and replays via seed, but does not automatically minimize failing cases |
+| `gen.runInPlace(&rng)` | `unGen gen (mkQCGen seed) size` | QuickCheck's `generate` (IO, unseeded) has no counterpart here by design, the RNG is always injected. QuickCheck's shrinking (`shrink`) has no equivalent either, this library generates and replays via seed, but does not automatically minimize failing cases |
 
 For the foundational argument behind generator-driven testing itself, see Claessen & Hughes, *["QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs"](https://www.cs.tufts.edu/~nr/cs257/archive/john-hughes/quick.pdf)* (ICFP 2000) — the paper that introduced `Gen`, `elements`, `oneof`, and `frequency` under those exact names.
 

@@ -25,7 +25,7 @@ import Testing
             state *= 2
             return result
         }
-        let (value, finalState) = s.runStateful(3)
+        let (value, finalState) = s.run(3)
         #expect(value == "3")
         #expect(finalState == 6)
     }
@@ -140,7 +140,7 @@ import Testing
                 return "\(value)"
             }
         }
-        let (result, finalState) = bound.runStateful(3)
+        let (result, finalState) = bound.run(3)
         #expect(result == "3")
         #expect(finalState == 6)
     }
@@ -153,7 +153,7 @@ import Testing
             }
         }
         let s = Stateful<Int, Int>.bind(double)(Stateful<Int, Int>.get)
-        let (result, finalState) = s.runStateful(5)
+        let (result, finalState) = s.run(5)
         #expect(result == 10)
         #expect(finalState == 10)
     }
@@ -181,7 +181,7 @@ import Testing
             }
         )
         let flat = Stateful.join(nested)
-        let (result, finalState) = flat.runStateful(5)
+        let (result, finalState) = flat.run(5)
         #expect(result == 5)
         #expect(finalState == 6)
     }
@@ -272,7 +272,7 @@ import Testing
         }
         // state starts at 3: outer runs → state=4, returns inner
         // inner runs → returns 4, state becomes 8
-        let (value, finalState) = DataStructure.join(nested).runStateful(3)
+        let (value, finalState) = DataStructure.join(nested).run(3)
         #expect(value == 4)
         #expect(finalState == 8)
     }
@@ -280,7 +280,7 @@ import Testing
     @Test func voidFreeFunction() {
         let stateful = Stateful<Int, Int> { s in s += 1; return s }
         let voided = DataStructure.void(stateful)
-        let (_, finalState) = voided.runStateful(5)
+        let (_, finalState) = voided.run(5)
         #expect(finalState == 6) // state still threads through
     }
 }

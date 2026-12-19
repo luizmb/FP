@@ -36,6 +36,18 @@ public extension Stateful {
         Stateful<S, Void> { s in f(&s) }
     }
 
+    /// Runs a pure state transition: `fn` reads the state and returns the value and the new state.
+    /// state :: (s -> (a, s)) -> Stateful s a
+    /// - Parameter fn: The transition.
+    /// - Returns: A `Stateful` that applies `fn` to the state.
+    static func state(_ fn: @escaping @Sendable (S) -> (A, S)) -> Stateful<S, A> {
+        Stateful<S, A> { s in
+            let (value, next) = fn(s)
+            s = next
+            return value
+        }
+    }
+
     /// Lifts a value into `Stateful` without reading or modifying the state.
     /// pure :: a -> Stateful s a
     static func pure(_ value: A) -> Stateful<S, A> where A: Sendable {

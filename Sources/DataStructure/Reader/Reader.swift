@@ -30,7 +30,7 @@ import Foundation
 /// ## Running a Reader
 ///
 /// ```swift
-/// let user = fetchUser.runReader(myEnv)
+/// let user = fetchUser.run(myEnv)
 /// // Or using callAsFunction:
 /// let user = fetchUser(myEnv)
 /// ```
@@ -81,14 +81,14 @@ import Foundation
 /// - SeeAlso: ``Writer``, ``Stateful``, ``FunctionWrapper``
 public struct Reader<Environment, Output>: FunctionWrapper {
     /// The underlying function. Call this (or use `callAsFunction`) to run the reader.
-    public let runReader: @Sendable (Environment) -> Output
+    public let run: @Sendable (Environment) -> Output
 
     public init(_ fn: @escaping @Sendable (Environment) -> Output) {
-        runReader = fn
+        run = fn
     }
 
     /// Run the reader by applying `value` as the environment.
     public func callAsFunction(_ value: Environment) -> Output {
-        runReader(value)
+        run(value)
     }
 }

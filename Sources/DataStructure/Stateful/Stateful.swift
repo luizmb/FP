@@ -31,7 +31,7 @@ import Foundation
 /// ## Running a Stateful computation
 ///
 /// ```swift
-/// let (value, finalState) = stateful.runStateful(initialState)
+/// let (value, finalState) = stateful.run(initialState)
 /// let value = stateful.eval(initialState)    // result only
 /// let state = stateful.exec(initialState)    // final state only
 /// ```
@@ -63,37 +63,37 @@ import Foundation
 /// - SeeAlso: ``Reader``, ``Writer``, ``EndoMut``
 public struct Stateful<S, A>: Sendable {
     /// The underlying state-transforming function.
-    public let run: @Sendable (inout S) -> A
+    public let runInPlace: @Sendable (inout S) -> A
 
     /// Wraps a state-transforming function `(inout S) -> A` as a `Stateful` computation.
     /// - Parameter fn: A function that mutates the state in place and produces a value.
     public init(_ fn: @escaping @Sendable (inout S) -> A) {
-        run = fn
+        runInPlace = fn
     }
 
     /// Execute the computation, mutating `state` in place and returning the produced value.
     @discardableResult
-    public func callAsFunction(_ state: inout S) -> A { run(&state) }
+    public func callAsFunction(_ state: inout S) -> A { runInPlace(&state) }
 
     /// Execute the computation starting from `initial`, returning only the produced value.
     /// The final state is discarded.
     public func eval(_ initial: S) -> A {
         var s = initial
-        return run(&s)
+        return runInPlace(&s)
     }
 
     /// Execute the computation starting from `initial`, returning only the final state.
     /// The produced value is discarded.
     public func exec(_ initial: S) -> S {
         var s = initial
-        _ = run(&s)
+        _ = runInPlace(&s)
         return s
     }
 
     /// Execute the computation starting from `initial`, returning `(value, finalState)`.
-    public func runStateful(_ initial: S) -> (A, S) {
+    public func run(_ initial: S) -> (value: A, state: S) {
         var s = initial
-        let a = run(&s)
+        let a = runInPlace(&s)
         return (a, s)
     }
 }
