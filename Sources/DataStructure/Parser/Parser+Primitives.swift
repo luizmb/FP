@@ -106,7 +106,7 @@ public extension Parser where Input.Index: Sendable, E == ParseError<Input.Index
 public extension Parser where Input.Index: Sendable, E == ParseError<Input.Index>, Input.Element: Sendable, A == Input.Element {
     /// Any one element. Fails only at the end of the input.
     /// anyToken :: Parser t
-    static var next: Parser {
+    static var token: Parser {
         satisfy("any element", const(true))
     }
 
