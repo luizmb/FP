@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **`Biparser<Input, E, U, V>` and `Codec<Input, E, A>`** (#124 step 5): one description of a
+  format that both parses and prints (Xia, Orchard and Wang). A functor and monad in `V` (`map`,
+  `flatMap`, `pure`) and contravariant in `U` (`comap`), so a field's value can decide what follows
+  (a length prefix, then that many bytes). `Codec` (`U == V`, Rendel and Ostermann's invertible
+  syntax) maps through `PartialIso`s (`map(_:)`, `map(_:expecting:)` for an iso with its own error),
+  pairs with `zip`, sequences `Void` codecs with `seqRight` / `seqLeft`, and repeats with `many`,
+  `some`, `sepBy`, `count`, `optional`. Choice (`alt`, `oneOf`) parses with Parsec semantics and
+  prints the first branch that accepts the value; `lazy` for recursive formats. Primitives:
+  `literal`, `satisfy`, `next`, `prefix(while:)`, `prefix(_:)`, `rest`, `end`, `empty`,
+  `expecting`, `parseAll`. The printer appends to the output in place; print failures are
+  `ParseError`s at the output's end. Operators `<£>` / `<&>` (functions and partial isos), `>>-`,
+  `-<<`, `*>`, `<*`, `<|>`. Round trips property-tested, including a router built from prisms.
 - **`Parser<Input, E, A>`** (#124 step 3): a struct wrapping `StatefulTResult<Input, E, A>` (the
   state is the unconsumed input), over any collection that is its own slice (`Substring`,
   `ArraySlice<UInt8>`, …). Functor / applicative / monad (`map`, `pure`, `apply`, `flatMap`,

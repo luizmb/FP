@@ -126,6 +126,8 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 - ``StatefulTReader``
 - ``StatefulTResult``
 - ``Parser``
+- ``Biparser``
+- ``Codec``
 - ``ParseError``
 - ``StatefulTValidation``
 - ``StatefulTWriter``
