@@ -7,6 +7,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// `self` over exactly the next `count` elements, all of them consumed; prints `self` only if its
     /// printed form is exactly `count` elements long.
     /// - Parameter count: The number of elements.
+    @inlinable
     func isolate(_ count: Int) -> Biparser {
         Biparser(parser: parser.isolate(count), printer: measured { written, value, body in
             written == count
@@ -25,6 +26,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// blob.print([0xCA, 0xFE])   // .success([0x02, 0xCA, 0xFE])
     /// ```
     /// - Parameter length: The codec of the length.
+    @inlinable
     func lengthPrefixed<L: BinaryInteger & Sendable>(by length: Codec<Input, E, L>) -> Biparser {
         let parse = length.parser.flatMap { count in
             Int(exactly: count).map(parser.isolate) ?? Parser.throwError(ParseError(expected: ["a non-negative length"]))
@@ -39,6 +41,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
 
     /// A printer that prints `self` into a fresh output first, then decides what to write from its
     /// length, its produced value and the printed elements.
+    @inlinable
     func measured(
         _ decide: @escaping @Sendable (Int, V, Input) -> Printer<Input, E, U, V>.Stack<V>
     ) -> Printer<Input, E, U, V> {
@@ -59,6 +62,7 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// Values preceded by how many there are: the count is parsed first, then that many values;
     /// printing prints the number of values first.
     /// - Parameter count: The codec of the count.
+    @inlinable
     func countPrefixed<L: BinaryInteger & Sendable>(by count: Codec<Input, E, L>) -> Codec<Input, E, [V]> {
         let parse = count.parser.flatMap { number in
             Int(exactly: number).map(parser.count) ?? Parser.throwError(ParseError(expected: ["a non-negative count"]))
