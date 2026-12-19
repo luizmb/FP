@@ -1,44 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import CoreFP
 
-/// The byte order of a multi-byte integer.
-public enum Endianness: Sendable, Equatable {
-    /// Most significant byte first (network order).
-    case big
-    /// Least significant byte first.
-    case little
-}
-
-// MARK: - Integers
-
-public extension Biparser
-where Input.Element == UInt8, Input.Index: Sendable, E == ParseError<Input.Index>, V: FixedWidthInteger, U == V {
-    /// A fixed-width integer in `endianness`, `V.bitWidth / 8` bytes.
-    ///
-    /// ```swift
-    /// typealias Bytes<A: Sendable> = Codec<ArraySlice<UInt8>, ParseError<Int>, A>
-    /// Bytes<UInt16>.integer(.big).parseAll([0x01, 0x02])   // .success(258)
-    /// Bytes<UInt16>.integer(.little).print(258)            // .success([0x02, 0x01])
-    /// ```
-    /// - Parameter endianness: The byte order.
-    /// - Returns: A codec for one `V`.
-    static func integer(_ endianness: Endianness) -> Biparser {
-        let size = V.bitWidth / 8
-        let parser = Parser<Input, E, Input>.prefix(size)
-            .map { bytes in
-                let ordered: [UInt8] = endianness == .big ? Array(bytes) : bytes.reversed()
-                return ordered.reduce(V.zero) { acc, byte in acc << 8 | V(truncatingIfNeeded: byte) }
-            }
-            .expecting("\(size)-byte integer")
-        let printer = Printer<Input, E, V, V> { value in
-            let littleFirst = (0 ..< size).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
-            let ordered = endianness == .little ? littleFirst : littleFirst.reversed()
-            return Printer<Input, E, V, V>.write(value) { $0.append(contentsOf: ordered) }
-        }
-        return Biparser(parser: parser, printer: printer)
-    }
-}
-
 // MARK: - Isolation and prefixes
 
 public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Index> {
@@ -57,9 +19,10 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// exactly that many; printing measures `self`'s printed form and prints its length first.
     ///
     /// ```swift
-    /// // A 16-bit big-endian length, then that many bytes.
-    /// let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt16>.integer(.big))
-    /// blob.print([0xCA, 0xFE])   // .success([0x00, 0x02, 0xCA, 0xFE])
+    /// typealias Bytes<A: Sendable> = Codec<ArraySlice<UInt8>, ParseError<Int>, A>
+    /// // A one-byte length, then that many bytes.
+    /// let blob = Bytes<ArraySlice<UInt8>>.rest.lengthPrefixed(by: Bytes<UInt8>.next)
+    /// blob.print([0xCA, 0xFE])   // .success([0x02, 0xCA, 0xFE])
     /// ```
     /// - Parameter length: The codec of the length.
     func lengthPrefixed<L: BinaryInteger & Sendable>(by length: Codec<Input, E, L>) -> Biparser {

@@ -129,7 +129,6 @@ Import [DataStructureOperators](../datastructureoperators) alongside this module
 - ``ClassicPrinter``
 - ``Biparser``
 - ``Codec``
-- ``Endianness``
 - ``ParseError``
 - ``StatefulTValidation``
 - ``StatefulTWriter``
