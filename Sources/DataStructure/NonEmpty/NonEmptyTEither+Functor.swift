@@ -6,7 +6,7 @@ extension NonEmpty {
     /// mapT for NonEmpty<Either<L, A>> — maps over the Right values, preserves Lefts.
     func mapT<L, Inner, B>(_ fn: @escaping @Sendable (Inner) -> B) -> NonEmpty<Either<L, B>>
     where A == Either<L, Inner> {
-        map { $0.mapRight(fn) }
+        map { $0.map(fn) }
     }
 
     /// The `property` property.

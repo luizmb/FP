@@ -62,6 +62,6 @@ public extension Either {
     /// Discards the right value, keeping only the structure
     /// void :: m a -> m ()
     func void() -> Either<A, Void> {
-        mapRight(const(()))
+        map(const(()))
     }
 }

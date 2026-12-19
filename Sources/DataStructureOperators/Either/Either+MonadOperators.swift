@@ -22,7 +22,7 @@ public func >=> <A, B0, B, B1>(
 
 /// (<&>) :: Functor f => f a -> (a -> b) -> f b
 public func <&> <A, B, B1>(_ either: Either<A, B>, _ transform: @escaping @Sendable (B) -> B1) -> Either<A, B1> {
-    either.mapRight(transform)
+    either.map(transform)
 }
 
 /// (<|>) :: Alternative f => f a -> f a -> f a

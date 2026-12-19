@@ -238,6 +238,34 @@ public extension ReaderTNonEmpty where Env: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTNonEmpty where Env: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTNonEmpty<Env, A> {
+        ReaderTNonEmpty<Env, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTNonEmpty<Env, A> {
+        ReaderTNonEmpty<Env, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTNonEmpty where Env: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTNonEmpty<Env, A> {
+        asks { $0 }
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: NonEmptyLike, Output.Element: Sendable {

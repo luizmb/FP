@@ -6,22 +6,7 @@ public extension Result {
     static func fmap<A1>(
         _ fn: @escaping @Sendable (A) -> A1
     ) -> @Sendable (Result<A, B>) -> Result<A1, B> {
-        { $0.mapLeft(fn) }
-    }
-
-    /// Transforms the success value (`Result.map`). Like the stdlib, the method form takes a
-    /// non-escaping closure; the curried statics take `@Sendable` ones.
-    func mapLeft<A1>(
-        _ lf: (A) -> A1
-    ) -> Result<A1, B> {
-        map(lf)
-    }
-
-    /// Transforms the failure value (`Result.mapError`).
-    func mapRight<B1>(
-        _ rf: (B) -> B1
-    ) -> Result<A, B1> {
-        mapError(rf)
+        { $0.map(fn) }
     }
 
     /// Transforms both sides at once.

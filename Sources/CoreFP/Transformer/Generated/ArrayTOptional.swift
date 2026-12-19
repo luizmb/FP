@@ -191,6 +191,33 @@ public extension ArrayTOptional where A: Sendable {
     }
 }
 
+// MARK: - MonadError
+
+public extension ArrayTOptional where A: Sendable {
+    /// The failed stack (`nil` inside).
+    /// throwError :: () -> m a
+    /// - Returns: The stack holding `nil`.
+    static func throwError() -> ArrayTOptional<A> {
+        ArrayTOptional<A>(O.pure(nil))
+    }
+
+    /// Recovers from `nil` with another stack; values pass through.
+    /// catchError :: m a -> (() -> m a) -> m a
+    /// - Parameter handler: The stack to run instead of `nil`.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable () -> ArrayTOptional<A>) -> ArrayTOptional<A> {
+        ArrayTOptional<A>(rawValue.flatMap { inner in
+            switch inner {
+            case .none:
+                handler().rawValue
+
+            case .some:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Array where Element: OptionalLike {

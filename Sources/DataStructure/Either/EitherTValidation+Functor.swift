@@ -9,7 +9,7 @@ extension Either {
     /// mapT :: (a -> b) -> Either l (validation a) -> Either l (validation b)
     func mapT<E: Semigroup, Inner, C>(_ fn: @escaping @Sendable (Inner) -> C) -> Either<A, Validation<E, C>>
     where B == Validation<E, Inner> {
-        mapRight { $0.mapSuccess(fn) }
+        map { $0.map(fn) }
     }
 
     /// Curried, point-free form of ``mapT(_:)``.

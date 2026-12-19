@@ -143,6 +143,18 @@ public extension EitherTValidation where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - Error side
+
+public extension EitherTValidation where L: Sendable, A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Semigroup>(_ fn: @escaping @Sendable (E) -> E2) -> EitherTValidation<L, E2, A> {
+        EitherTValidation<L, E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Either where B: ValidationLike {

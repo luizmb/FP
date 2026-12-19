@@ -238,6 +238,34 @@ public extension ReaderTArray where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTArray where Env: Sendable, A: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTArray<Env, A> {
+        ReaderTArray<Env, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTArray<Env, A> {
+        ReaderTArray<Env, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTArray where Env: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTArray<Env, A> {
+        asks { $0 }
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: ArrayLike {

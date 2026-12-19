@@ -13,7 +13,7 @@ extension AsyncStream {
         AsyncStream<Either<L, B>> { continuation in
             let task = Task { @Sendable in
                 for await element in self {
-                    continuation.yield(element.mapRight(fn))
+                    continuation.yield(element.map(fn))
                 }
                 continuation.finish()
             }

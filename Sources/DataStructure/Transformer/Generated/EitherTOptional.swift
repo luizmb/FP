@@ -193,6 +193,33 @@ public extension EitherTOptional where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadError
+
+public extension EitherTOptional where L: Sendable, A: Sendable {
+    /// The failed stack (`nil` inside).
+    /// throwError :: () -> m a
+    /// - Returns: The stack holding `nil`.
+    static func throwError() -> EitherTOptional<L, A> {
+        EitherTOptional<L, A>(O.pure(nil))
+    }
+
+    /// Recovers from `nil` with another stack; values pass through.
+    /// catchError :: m a -> (() -> m a) -> m a
+    /// - Parameter handler: The stack to run instead of `nil`.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable () -> EitherTOptional<L, A>) -> EitherTOptional<L, A> {
+        EitherTOptional<L, A>(rawValue.flatMap { inner in
+            switch inner {
+            case .none:
+                handler().rawValue
+
+            case .some:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Either where B: OptionalLike {

@@ -55,18 +55,17 @@ import Testing
 
     @Test func mapRight() {
         let right: Either<String, Int> = .right(5)
-        let result = right.mapRight { $0 * 2 }
+        let result = right.map { $0 * 2 }
         #expect(result == .right(10))
 
         let left: Either<String, Int> = .left("error")
-        let leftResult = left.mapRight { $0 * 2 }
+        let leftResult = left.map { $0 * 2 }
         #expect(leftResult == .left("error"))
     }
 
-    @Test func mapIsMapRight() {
+    @Test func mapTransformsOnlyRight() {
         let right: Either<String, Int> = .right(5)
         #expect(right.map { $0 * 2 } == .right(10))
-        #expect(right.map(String.init) == right.mapRight(String.init))
 
         let left: Either<String, Int> = .left("error")
         #expect(left.map { $0 * 2 } == .left("error"))

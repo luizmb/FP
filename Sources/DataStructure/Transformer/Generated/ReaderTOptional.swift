@@ -238,6 +238,61 @@ public extension ReaderTOptional where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTOptional where Env: Sendable, A: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTOptional where Env: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTOptional<Env, A> {
+        asks { $0 }
+    }
+}
+
+// MARK: - MonadError
+
+public extension ReaderTOptional where Env: Sendable, A: Sendable {
+    /// The failed stack (`nil` inside).
+    /// throwError :: () -> m a
+    /// - Returns: The stack holding `nil`.
+    static func throwError() -> ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A>(O.pure(nil))
+    }
+
+    /// Recovers from `nil` with another stack; values pass through.
+    /// catchError :: m a -> (() -> m a) -> m a
+    /// - Parameter handler: The stack to run instead of `nil`.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable () -> ReaderTOptional<Env, A>) -> ReaderTOptional<Env, A> {
+        ReaderTOptional<Env, A>(rawValue.flatMap { inner in
+            switch inner {
+            case .none:
+                handler().rawValue
+
+            case .some:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: OptionalLike {

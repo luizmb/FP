@@ -43,7 +43,7 @@ import Testing
 
     @Test func validationTArrayMapValidationT() {
         let stack = ValidationTArray<[String], Int>(.failure(["abc"]))
-        #expect(stack.mapValidationT { $0.mapFailure { $0.map(\.count) } }.rawValue == .failure([3]))
+        #expect(stack.mapValidationT { $0.mapError { $0.map(\.count) } }.rawValue == .failure([3]))
     }
 
     @Test func validationTArrayLifting() {
@@ -99,7 +99,7 @@ import Testing
 
     @Test func validationTEitherMapExceptT() {
         let stack = ValidationTEither<[String], String, Int>(.failure(["abc"]))
-        #expect(stack.mapExceptT { $0.mapFailure { $0.map(\.count) } }.rawValue == .failure([3]))
+        #expect(stack.mapExceptT { $0.mapError { $0.map(\.count) } }.rawValue == .failure([3]))
     }
 
     @Test func validationTEitherLifting() {
@@ -195,7 +195,7 @@ import Testing
 
     @Test func validationTNonEmptyMapValidationT() {
         let stack = ValidationTNonEmpty<[String], Int>(.failure(["abc"]))
-        #expect(stack.mapValidationT { $0.mapFailure { $0.map(\.count) } }.rawValue == .failure([3]))
+        #expect(stack.mapValidationT { $0.mapError { $0.map(\.count) } }.rawValue == .failure([3]))
     }
 
     @Test func validationTNonEmptyLifting() {
@@ -235,7 +235,7 @@ import Testing
 
     @Test func validationTOptionalMapMaybeT() {
         let stack = ValidationTOptional<[String], Int>(.failure(["abc"]))
-        #expect(stack.mapMaybeT { $0.mapFailure { $0.map(\.count) } }.rawValue == .failure([3]))
+        #expect(stack.mapMaybeT { $0.mapError { $0.map(\.count) } }.rawValue == .failure([3]))
     }
 
     @Test func validationTOptionalLifting() {
@@ -344,7 +344,7 @@ import Testing
 
     @Test func validationTResultMapExceptT() {
         let stack = ValidationTResult<[String], TestError, Int>(.failure(["abc"]))
-        #expect(stack.mapExceptT { $0.mapFailure { $0.map(\.count) } }.rawValue == .failure([3]))
+        #expect(stack.mapExceptT { $0.mapError { $0.map(\.count) } }.rawValue == .failure([3]))
     }
 
     @Test func validationTResultLifting() {
@@ -390,7 +390,7 @@ import Testing
 
     @Test func validationTStatefulMapValidationT() {
         let stack = ValidationTStateful<[String], Int, Int>(.failure(["abc"]))
-        let mapped = stack.mapValidationT { $0.mapFailure { $0.map(\.count) } }
+        let mapped = stack.mapValidationT { $0.mapError { $0.map(\.count) } }
         #expect(mapped.rawValue.map(stateAndValue) == .failure([3]))
     }
 

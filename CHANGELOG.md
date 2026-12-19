@@ -15,8 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   method, and the default left fold silently takes its place. (#123)
 - **`Reader.contramapEnvironment` is now `contramap`** (method and curried static form), the same
   name the `ReaderT` stacks use. (#124)
+- **One name per operation across the sum types** (#127 naming standard): `map` maps the value side,
+  `mapError` the failure side (`mapLeft` stays on `Either`, whose left isn't necessarily an error).
+  Removed: `Either.mapRight` and `Validation.mapSuccess` (use `map`), `Validation.mapFailure` (use
+  `mapError`), `Result.mapLeft` / `mapRight` and `Publisher.mapLeft` / `mapRight` (use the standard
+  library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **mtl operations on transformer stacks**, generated from the capability table. Reader-outer:
+  `ask`, `asks(_:)`, `local(_:)`. Stateful-outer: `get`, `gets(_:)`, `put(_:)`, `modify(_:)`,
+  `state(_:)`. A Writer layer: `tell(_:)`, `listen()`, `censor(_:)`. A Result, Either or Optional
+  inner layer on a monad stack: `throwError(_:)`, `catchError(_:)`. Every non-stream stack with a
+  Result / Validation inner gets `mapError(_:)`, with an Either inner `mapLeft(_:)`
+  (`ReaderTResult.mapError` moved into the generator). Laws tested. (#127)
 - **Running and lifting on transformer stacks.** Stateful-outer stacks get a closure `init(_:)`,
   `run(_:)` (value and final state), `eval(_:)` and `exec(_:)`; Writer-outer stacks get
   `init(_:log:)` and `run()`. Every stack without a stream layer gets `liftOuter(_:)` and

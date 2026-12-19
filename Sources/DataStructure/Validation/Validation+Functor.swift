@@ -8,19 +8,11 @@ public extension Validation {
         { $0.map(fn) }
     }
 
-    /// Functor map: transforms the `.success` value, leaving `.failure` untouched. Same as ``mapSuccess(_:)``.
+    /// Functor map: transforms the `.success` value, leaving `.failure` untouched.
     /// fmap :: (a -> b) -> Validation e a -> Validation e b
     /// - Parameter fn: Function applied to the wrapped value when `self` is `.success`.
     /// - Returns: A new `Validation` with the transformed success type, unchanged if `self` is `.failure`.
     func map<B>(_ fn: @escaping @Sendable (A) -> B) -> Validation<E, B> {
-        mapSuccess(fn)
-    }
-
-    /// Transforms the `.success` value, leaving `.failure` untouched (the `Functor.map` for `Validation`).
-    /// fmap :: (a -> b) -> Validation e a -> Validation e b
-    /// - Parameter fn: Function applied to the wrapped value when `self` is `.success`.
-    /// - Returns: A new `Validation` with the transformed success type, unchanged if `self` is `.failure`.
-    func mapSuccess<B>(_ fn: @escaping @Sendable (A) -> B) -> Validation<E, B> {
         match(
             caseFailure: Validation<E, B>.failure,
             caseSuccess: compose(fn, Validation<E, B>.success)
@@ -28,10 +20,10 @@ public extension Validation {
     }
 
     /// Transforms the accumulated error(s), leaving `.success` untouched.
-    /// mapFailure :: Semigroup e1 => (e -> e1) -> Validation e a -> Validation e1 a
+    /// first :: Semigroup e1 => (e -> e1) -> Validation e a -> Validation e1 a
     /// - Parameter fn: Function applied to the errors when `self` is `.failure`.
     /// - Returns: A new `Validation` with the transformed error type, unchanged if `self` is `.success`.
-    func mapFailure<E1: Semigroup>(_ fn: @escaping @Sendable (E) -> E1) -> Validation<E1, A> {
+    func mapError<E1: Semigroup>(_ fn: @escaping @Sendable (E) -> E1) -> Validation<E1, A> {
         match(
             caseFailure: compose(fn, Validation<E1, A>.failure),
             caseSuccess: Validation<E1, A>.success
@@ -54,7 +46,7 @@ public extension Validation {
     /// Discards the success value, keeping only the structure.
     /// void :: Validation e a -> Validation e ()
     func void() -> Validation<E, Void> {
-        mapSuccess(ignore)
+        map(ignore)
     }
 
     /// Curried, point-free form of ``bimap(_:_:)``.

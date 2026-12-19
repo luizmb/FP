@@ -7,7 +7,7 @@ import Foundation
 extension Optional {
     /// mapT for Optional<Either<L,A>> — maps over the inner Either's right side
     func mapT<L, A, B>(_ fn: @escaping @Sendable (A) -> B) -> Either<L, B>? where Wrapped == Either<L, A> {
-        map { either in either.mapRight(fn) }
+        map { either in either.map(fn) }
     }
 
     /// The `property` property.

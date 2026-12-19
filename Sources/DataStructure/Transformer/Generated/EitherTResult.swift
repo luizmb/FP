@@ -193,6 +193,46 @@ public extension EitherTResult where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadError
+
+public extension EitherTResult where L: Sendable, A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: E) -> EitherTResult<L, E, A> {
+        EitherTResult<L, E, A>(O.pure(.failure(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (E) -> EitherTResult<L, E, A>) -> EitherTResult<L, E, A> {
+        EitherTResult<L, E, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .failure(error):
+                handler(error).rawValue
+
+            case .success:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension EitherTResult where L: Sendable, A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Error>(_ fn: @escaping @Sendable (E) -> E2) -> EitherTResult<L, E2, A> {
+        EitherTResult<L, E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Either where B: ResultLike {

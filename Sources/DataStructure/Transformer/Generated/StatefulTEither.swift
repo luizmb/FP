@@ -229,6 +229,102 @@ public extension StatefulTEither where S: Sendable, L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadState
+
+public extension StatefulTEither where S: Sendable, L: Sendable, A: Sendable {
+    /// Reads a value from the state.
+    /// gets :: (s -> a) -> m a
+    /// - Parameter fn: Projects the value from the state.
+    /// - Returns: The stack holding the projected value, leaving the state alone.
+    static func gets(_ fn: @escaping @Sendable (S) -> A) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A> { state in I.pure(fn(state)) }
+    }
+
+    /// Reads the state and replaces it in one step.
+    /// state :: (s -> (a, s)) -> m a
+    /// - Parameter fn: Computes the value and the next state from the current state.
+    /// - Returns: The stack holding the value, with the state replaced.
+    static func state(_ fn: @escaping @Sendable (S) -> (A, S)) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A> { state in
+            let (value, next) = fn(state)
+            state = next
+            return I.pure(value)
+        }
+    }
+}
+
+public extension StatefulTEither where S: Sendable, L: Sendable, A == S {
+    /// The state itself.
+    /// get :: m s
+    static var get: StatefulTEither<S, L, A> {
+        gets { $0 }
+    }
+}
+
+public extension StatefulTEither where S: Sendable, L: Sendable, A == Void {
+    /// Replaces the state.
+    /// put :: s -> m ()
+    /// - Parameter new: The new state.
+    /// - Returns: The stack that replaces the state.
+    static func put(_ new: S) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A> { state in
+            state = new
+            return I.pure(())
+        }
+    }
+
+    /// Transforms the state.
+    /// modify :: (s -> s) -> m ()
+    /// - Parameter fn: Computes the next state from the current one.
+    /// - Returns: The stack that transforms the state.
+    static func modify(_ fn: @escaping @Sendable (S) -> S) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A> { state in
+            state = fn(state)
+            return I.pure(())
+        }
+    }
+}
+
+// MARK: - MonadError
+
+public extension StatefulTEither where S: Sendable, L: Sendable, A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: L) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A>(O.pure(.left(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (L) -> StatefulTEither<S, L, A>) -> StatefulTEither<S, L, A> {
+        StatefulTEither<S, L, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .left(error):
+                handler(error).rawValue
+
+            case .right:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension StatefulTEither where S: Sendable, L: Sendable, A: Sendable {
+    /// Transforms the left side of the inner layer, leaving values alone.
+    /// first :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the left value.
+    /// - Returns: The stack with the transformed left side.
+    func mapLeft<L2>(_ fn: @escaping @Sendable (L) -> L2) -> StatefulTEither<S, L2, A> {
+        StatefulTEither<S, L2, A>(rawValue.map { $0.mapLeft(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Stateful where A: EitherLike {

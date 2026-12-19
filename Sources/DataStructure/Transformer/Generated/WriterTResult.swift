@@ -212,6 +212,76 @@ public extension WriterTResult where A: Sendable {
     }
 }
 
+// MARK: - MonadWriter
+
+public extension WriterTResult where A: Sendable {
+    /// Pairs the value with the log written so far.
+    /// listen :: m a -> m (a, w)
+    /// - Returns: The stack holding the value and the log.
+    func listen() -> WriterTResult<W, E, (A, W)> {
+        let log = rawValue.log
+        return WriterTResult<W, E, (A, W)>(Writer(rawValue.value.map { ($0, log) }, log))
+    }
+
+    /// Transforms the log written so far.
+    /// censor :: (w -> w) -> m a -> m a
+    /// - Parameter fn: Transforms the log.
+    /// - Returns: The stack with the transformed log.
+    func censor(_ fn: @escaping @Sendable (W) -> W) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(Writer(rawValue.value, fn(rawValue.log)))
+    }
+}
+
+public extension WriterTResult where A == Void {
+    /// Writes to the log.
+    /// tell :: w -> m ()
+    /// - Parameter log: The entry to append.
+    /// - Returns: The stack that writes `log`.
+    static func tell(_ log: W) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(Writer(I.pure(()), log))
+    }
+}
+
+// MARK: - MonadError
+
+public extension WriterTResult where A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: E) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(O.pure(.failure(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (E) -> WriterTResult<W, E, A>) -> WriterTResult<W, E, A> {
+        WriterTResult<W, E, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .failure(error):
+                handler(error).rawValue
+
+            case .success:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension WriterTResult where A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Error>(_ fn: @escaping @Sendable (E) -> E2) -> WriterTResult<W, E2, A> {
+        WriterTResult<W, E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Writer where A: ResultLike {

@@ -12,7 +12,7 @@ public extension Validation {
             lhs
 
         case let .failure(e1):
-            rhs().mapFailure { e2 in E.combine(e1, e2) }
+            rhs().mapError { e2 in E.combine(e1, e2) }
         }
     }
 }

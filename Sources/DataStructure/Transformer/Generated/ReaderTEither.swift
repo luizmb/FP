@@ -238,6 +238,74 @@ public extension ReaderTEither where Env: Sendable, L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTEither where Env: Sendable, L: Sendable, A: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTEither<Env, L, A> {
+        ReaderTEither<Env, L, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTEither<Env, L, A> {
+        ReaderTEither<Env, L, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTEither where Env: Sendable, L: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTEither<Env, L, A> {
+        asks { $0 }
+    }
+}
+
+// MARK: - MonadError
+
+public extension ReaderTEither where Env: Sendable, L: Sendable, A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: L) -> ReaderTEither<Env, L, A> {
+        ReaderTEither<Env, L, A>(O.pure(.left(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (L) -> ReaderTEither<Env, L, A>) -> ReaderTEither<Env, L, A> {
+        ReaderTEither<Env, L, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .left(error):
+                handler(error).rawValue
+
+            case .right:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension ReaderTEither where Env: Sendable, L: Sendable, A: Sendable {
+    /// Transforms the left side of the inner layer, leaving values alone.
+    /// first :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the left value.
+    /// - Returns: The stack with the transformed left side.
+    func mapLeft<L2>(_ fn: @escaping @Sendable (L) -> L2) -> ReaderTEither<Env, L2, A> {
+        ReaderTEither<Env, L2, A>(rawValue.map { $0.mapLeft(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: EitherLike {

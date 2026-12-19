@@ -568,6 +568,11 @@ func structFile(_ stack: Stack) -> String {
     if stack.kind != .functor { parts.append(applicativeExtension(stack)) }
     if stack.kind == .monad { parts.append(monadExtension(stack)) }
     if stack.implements(.monadTrans) { parts.append(layerLiftExtension(stack)) }
+    if stack.implements(.monadReader) { parts.append(monadReaderExtension(stack)) }
+    if stack.implements(.monadState) { parts.append(monadStateExtension(stack)) }
+    if stack.implements(.monadWriter) { parts.append(monadWriterExtension(stack)) }
+    if stack.implements(.monadError) { parts.append(monadErrorExtension(stack)) }
+    if stack.notStream, let errorSide = errorSideExtension(stack) { parts.append(errorSide) }
     parts.append(liftExtension(stack))
 
     let imports = stack.isCore ? [] : ["CoreFP"]
@@ -1044,6 +1049,270 @@ func operatorFile(_ stack: Stack) -> String {
     return wrapCombine(stack, imports: imports, body: ops.joined(separator: "\n\n"))
 }
 
+// MARK: - mtl (#127 step 3)
+
+extension Stack {
+    /// The where-clause of `memberWhere` without the value parameter, plus `extra` conditions: for
+    /// extensions that pin `A` (`A == Env`, `A == Void`), where `A: Sendable` would be redundant.
+    func pinnedWhere(_ extra: [String]) -> String {
+        let missing = params.dropLast().filter { !$0.impliesSendable }.map { "\($0.name): Sendable" }
+        return " where " + (missing + extra).joined(separator: ", ")
+    }
+
+    var notStream: Bool { !(outer.isStream || inner.isStream) }
+
+    /// The context parameter of the given layer (`Env`, `S`, `W`, `E`, `L`, …), as named in this stack.
+    func contextName(of layer: Layer) -> String? {
+        if outer == layer { return outer.outerParams.first?.name }
+        if inner == layer { return innerParams.first?.name }
+        return nil
+    }
+}
+
+func monadReaderExtension(_ stack: Stack) -> String {
+    let avail = availabilityPrefix(stack)
+    let selfA = stack.applied("A")
+    return """
+    // MARK: - MonadReader
+
+    \(avail)public extension \(stack.name)\(stack.memberWhere) {
+        /// Reads a value from the environment.
+        /// asks :: (r -> a) -> m a
+        /// - Parameter fn: Projects the value from the environment.
+        /// - Returns: The stack holding the projected value.
+        static func asks(_ fn: @escaping @Sendable (Env) -> A) -> \(selfA) {
+            \(selfA) { I.pure(fn($0)) }
+        }
+
+        /// Runs the stack against a modified environment.
+        /// local :: (r -> r) -> m a -> m a
+        /// - Parameter fn: Transforms the environment before this stack sees it.
+        /// - Returns: The stack running against the transformed environment.
+        func local(_ fn: @escaping @Sendable (Env) -> Env) -> \(selfA) {
+            \(selfA)(rawValue.local(fn))
+        }
+    }
+
+    \(avail)public extension \(stack.name)\(stack.pinnedWhere(["A == Env"])) {
+        /// The environment itself.
+        /// ask :: m r
+        static var ask: \(selfA) {
+            asks { $0 }
+        }
+    }
+    """
+}
+
+func monadStateExtension(_ stack: Stack) -> String {
+    let avail = availabilityPrefix(stack)
+    let selfA = stack.applied("A")
+    return """
+    // MARK: - MonadState
+
+    \(avail)public extension \(stack.name)\(stack.memberWhere) {
+        /// Reads a value from the state.
+        /// gets :: (s -> a) -> m a
+        /// - Parameter fn: Projects the value from the state.
+        /// - Returns: The stack holding the projected value, leaving the state alone.
+        static func gets(_ fn: @escaping @Sendable (S) -> A) -> \(selfA) {
+            \(selfA) { state in I.pure(fn(state)) }
+        }
+
+        /// Reads the state and replaces it in one step.
+        /// state :: (s -> (a, s)) -> m a
+        /// - Parameter fn: Computes the value and the next state from the current state.
+        /// - Returns: The stack holding the value, with the state replaced.
+        static func state(_ fn: @escaping @Sendable (S) -> (A, S)) -> \(selfA) {
+            \(selfA) { state in
+                let (value, next) = fn(state)
+                state = next
+                return I.pure(value)
+            }
+        }
+    }
+
+    \(avail)public extension \(stack.name)\(stack.pinnedWhere(["A == S"])) {
+        /// The state itself.
+        /// get :: m s
+        static var get: \(selfA) {
+            gets { $0 }
+        }
+    }
+
+    \(avail)public extension \(stack.name)\(stack.pinnedWhere(["A == Void"])) {
+        /// Replaces the state.
+        /// put :: s -> m ()
+        /// - Parameter new: The new state.
+        /// - Returns: The stack that replaces the state.
+        static func put(_ new: S) -> \(selfA) {
+            \(selfA) { state in
+                state = new
+                return I.pure(())
+            }
+        }
+
+        /// Transforms the state.
+        /// modify :: (s -> s) -> m ()
+        /// - Parameter fn: Computes the next state from the current one.
+        /// - Returns: The stack that transforms the state.
+        static func modify(_ fn: @escaping @Sendable (S) -> S) -> \(selfA) {
+            \(selfA) { state in
+                state = fn(state)
+                return I.pure(())
+            }
+        }
+    }
+    """
+}
+
+func monadWriterExtension(_ stack: Stack) -> String {
+    let avail = availabilityPrefix(stack)
+    let selfA = stack.applied("A")
+    let w = stack.contextName(of: .writer) ?? "W"
+    let listened = stack.applied("(A, \(w))")
+    let outerWriter = stack.outer == .writer
+    let tellBody = outerWriter ? "\(selfA)(Writer(I.pure(()), log))" : "\(selfA)(.pure(Writer((), log)))"
+    let listenBody = outerWriter
+        ? """
+        let log = rawValue.log
+                return \(listened)(Writer(rawValue.value.map { ($0, log) }, log))
+        """
+        : "\(listened)(rawValue.map { $0.listen() })"
+    let censorBody = outerWriter
+        ? "\(selfA)(Writer(rawValue.value, fn(rawValue.log)))"
+        : "\(selfA)(rawValue.map { $0.censor(fn) })"
+    return """
+    // MARK: - MonadWriter
+
+    \(avail)public extension \(stack.name)\(stack.memberWhere) {
+        /// Pairs the value with the log written so far.
+        /// listen :: m a -> m (a, w)
+        /// - Returns: The stack holding the value and the log.
+        func listen() -> \(listened) {
+            \(listenBody)
+        }
+
+        /// Transforms the log written so far.
+        /// censor :: (w -> w) -> m a -> m a
+        /// - Parameter fn: Transforms the log.
+        /// - Returns: The stack with the transformed log.
+        func censor(_ fn: @escaping @Sendable (\(w)) -> \(w)) -> \(selfA) {
+            \(censorBody)
+        }
+    }
+
+    \(avail)public extension \(stack.name)\(stack.pinnedWhere(["A == Void"])) {
+        /// Writes to the log.
+        /// tell :: w -> m ()
+        /// - Parameter log: The entry to append.
+        /// - Returns: The stack that writes `log`.
+        static func tell(_ log: \(w)) -> \(selfA) {
+            \(tellBody)
+        }
+    }
+    """
+}
+
+func monadErrorExtension(_ stack: Stack) -> String {
+    let avail = availabilityPrefix(stack)
+    let selfA = stack.applied("A")
+    switch stack.inner {
+    case .optional:
+        return """
+        // MARK: - MonadError
+
+        \(avail)public extension \(stack.name)\(stack.memberWhere) {
+            /// The failed stack (`nil` inside).
+            /// throwError :: () -> m a
+            /// - Returns: The stack holding `nil`.
+            static func throwError() -> \(selfA) {
+                \(selfA)(O.pure(nil))
+            }
+
+            /// Recovers from `nil` with another stack; values pass through.
+            /// catchError :: m a -> (() -> m a) -> m a
+            /// - Parameter handler: The stack to run instead of `nil`.
+            /// - Returns: The recovered stack.
+            func catchError(_ handler: @escaping @Sendable () -> \(selfA)) -> \(selfA) {
+                \(selfA)(rawValue.flatMap { inner in
+                    switch inner {
+                    case .none:
+                        handler().rawValue
+
+                    case .some:
+                        O.pure(inner)
+                    }
+                })
+            }
+        }
+        """
+    default:
+        let err = stack.contextName(of: stack.inner) ?? "E"
+        let (failure, failurePattern) = stack.inner == .either ? (".left", ".left") : (".failure", ".failure")
+        let success = stack.inner == .either ? ".right" : ".success"
+        return """
+        // MARK: - MonadError
+
+        \(avail)public extension \(stack.name)\(stack.memberWhere) {
+            /// The stack failed with `error`.
+            /// throwError :: e -> m a
+            /// - Parameter error: The failure.
+            /// - Returns: The failed stack.
+            static func throwError(_ error: \(err)) -> \(selfA) {
+                \(selfA)(O.pure(\(failure)(error)))
+            }
+
+            /// Recovers from a failure with another stack; values pass through.
+            /// catchError :: m a -> (e -> m a) -> m a
+            /// - Parameter handler: Builds the stack to run from the failure.
+            /// - Returns: The recovered stack.
+            func catchError(_ handler: @escaping @Sendable (\(err)) -> \(selfA)) -> \(selfA) {
+                \(selfA)(rawValue.flatMap { inner in
+                    switch inner {
+                    case let \(failurePattern)(error):
+                        handler(error).rawValue
+
+                    case \(success):
+                        O.pure(inner)
+                    }
+                })
+            }
+        }
+        """
+    }
+}
+
+/// The error side of an error-carrying inner layer: `mapError` for `Result` / `Validation`, `mapLeft` for
+/// `Either` (whose left isn't necessarily an error). Emitted on every non-stream stack with such an inner
+/// layer, monad or not.
+func errorSideExtension(_ stack: Stack) -> String? {
+    let errorSides: [Layer: (method: String, constraint: String?)] = [
+        .result: ("mapError", "Error"),
+        .validation: ("mapError", "Semigroup"),
+        .either: ("mapLeft", nil)
+    ]
+    guard let (method, constraint) = errorSides[stack.inner],
+          let err = stack.contextName(of: stack.inner),
+          let param = stack.params.first(where: { $0.name == err }) else { return nil }
+    let err2 = "\(err)2"
+    let declared = param.constraint ?? constraint
+    let generic = declared.map { "\(err2): \($0)" } ?? err2
+    let target = "\(stack.name)<\((stack.contextNames.map { $0 == err ? err2 : $0 } + ["A"]).joined(separator: ", "))>"
+    return """
+    // MARK: - Error side
+
+    \(availabilityPrefix(stack))public extension \(stack.name)\(stack.memberWhere) {
+        /// Transforms the \(stack.inner == .either ? "left side" : "failure") of the inner layer, leaving values alone.
+        /// \(stack.inner == .either ? "first" : "withExceptT") :: (e -> e') -> t e a -> t e' a
+        /// - Parameter fn: Transforms the \(stack.inner == .either ? "left value" : "failure").
+        /// - Returns: The stack with the transformed \(stack.inner == .either ? "left side" : "failure").
+        func \(method)<\(generic)>(_ fn: @escaping @Sendable (\(err)) -> \(err2)) -> \(target) {
+            \(target)(rawValue.map { $0.\(method)(fn) })
+        }
+    }
+    """
+}
+
 // MARK: - Capabilities (#127)
 
 // Which operations each stack should have is derived here, not remembered. Each `Layer` states the facts
@@ -1191,7 +1460,11 @@ extension Stack {
     func implements(_ capability: Capability) -> Bool {
         switch capability {
         case .running: [.reader, .stateful, .writer].contains(outer)
-        case .monadTrans: !(outer.isStream || inner.isStream)
+        case .monadTrans: notStream
+        case .monadReader,
+             .monadState,
+             .monadWriter,
+             .monadError: notStream && composes(capability)
         default: false
         }
     }
@@ -1253,12 +1526,17 @@ let witnesses: [(fact: String, pattern: String, value: (LayerFacts) -> Bool)] = 
 
 /// Names the naming standard replaces. A match is a violation unless it is listed in `pendingRenames`.
 let forbiddenNames: [(layer: Layer, pattern: String, standard: String)] = [
-    (.result, #"func mapLeft\b"#, "mapError"),
+    (.result, #"func mapLeft\b"#, "map"),
+    (.result, #"func mapRight\b"#, "mapError"),
+    (.publisher, #"func mapLeft\b"#, "map"),
+    (.publisher, #"func mapRight\b"#, "mapError"),
+    (.either, #"func mapRight\b"#, "map"),
+    (.validation, #"func mapSuccess\b"#, "map"),
     (.validation, #"func mapFailure\b"#, "mapError")
 ]
 
-/// Known violations, fixed in #127 step 3. Listing one that's already fixed fails the check too.
-let pendingRenames: Set<String> = ["Result.mapLeft", "Validation.mapFailure"]
+/// Known violations, waiting for their rename. Listing one that's already fixed fails the check too.
+let pendingRenames: Set<String> = []
 
 func sources(in folders: [String]) -> String {
     folders.flatMap { folder -> [String] in

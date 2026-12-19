@@ -188,6 +188,46 @@ public extension ReaderTValidation where Env: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadReader
+
+public extension ReaderTValidation where Env: Sendable, A: Sendable {
+    /// Reads a value from the environment.
+    /// asks :: (r -> a) -> m a
+    /// - Parameter fn: Projects the value from the environment.
+    /// - Returns: The stack holding the projected value.
+    static func asks(_ fn: @escaping @Sendable (Env) -> A) -> ReaderTValidation<Env, E, A> {
+        ReaderTValidation<Env, E, A> { I.pure(fn($0)) }
+    }
+
+    /// Runs the stack against a modified environment.
+    /// local :: (r -> r) -> m a -> m a
+    /// - Parameter fn: Transforms the environment before this stack sees it.
+    /// - Returns: The stack running against the transformed environment.
+    func local(_ fn: @escaping @Sendable (Env) -> Env) -> ReaderTValidation<Env, E, A> {
+        ReaderTValidation<Env, E, A>(rawValue.local(fn))
+    }
+}
+
+public extension ReaderTValidation where Env: Sendable, A == Env {
+    /// The environment itself.
+    /// ask :: m r
+    static var ask: ReaderTValidation<Env, E, A> {
+        asks { $0 }
+    }
+}
+
+// MARK: - Error side
+
+public extension ReaderTValidation where Env: Sendable, A: Sendable {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Semigroup>(_ fn: @escaping @Sendable (E) -> E2) -> ReaderTValidation<Env, E2, A> {
+        ReaderTValidation<Env, E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Reader where Output: ValidationLike {

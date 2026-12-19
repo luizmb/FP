@@ -193,6 +193,46 @@ public extension NonEmptyTResult {
     }
 }
 
+// MARK: - MonadError
+
+public extension NonEmptyTResult {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: E) -> NonEmptyTResult<E, A> {
+        NonEmptyTResult<E, A>(O.pure(.failure(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (E) -> NonEmptyTResult<E, A>) -> NonEmptyTResult<E, A> {
+        NonEmptyTResult<E, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .failure(error):
+                handler(error).rawValue
+
+            case .success:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension NonEmptyTResult {
+    /// Transforms the failure of the inner layer, leaving values alone.
+    /// withExceptT :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the failure.
+    /// - Returns: The stack with the transformed failure.
+    func mapError<E2: Error>(_ fn: @escaping @Sendable (E) -> E2) -> NonEmptyTResult<E2, A> {
+        NonEmptyTResult<E2, A>(rawValue.map { $0.mapError(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension NonEmpty where A: ResultLike, A.Success: Sendable {

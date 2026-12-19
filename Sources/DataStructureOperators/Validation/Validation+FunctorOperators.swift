@@ -5,17 +5,17 @@ import DataStructure
 
 /// (<£>) :: (a -> b) -> Validation<e, a> -> Validation<e, b>
 public func <£> <E: Semigroup, A: Sendable, B: Sendable>(_ fn: @escaping @Sendable (A) -> B, _ v: Validation<E, A>) -> Validation<E, B> {
-    v.mapSuccess(fn)
+    v.map(fn)
 }
 
 /// (<&>) :: Validation<e, a> -> (a -> b) -> Validation<e, b>
 public func <&> <E: Semigroup, A: Sendable, B: Sendable>(_ v: Validation<E, A>, _ fn: @escaping @Sendable (A) -> B) -> Validation<E, B> {
-    v.mapSuccess(fn)
+    v.map(fn)
 }
 
 /// (£>) :: Validation<e, a> -> b -> Validation<e, b>
 public func £> <E: Semigroup, A: Sendable, B: Sendable>(_ v: Validation<E, A>, _ value: B) -> Validation<E, B> {
-    v.mapSuccess(const(value))
+    v.map(const(value))
 }
 
 /// (<£) :: b -> Validation<e, a> -> Validation<e, b>

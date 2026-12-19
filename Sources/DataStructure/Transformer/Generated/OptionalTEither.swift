@@ -193,6 +193,46 @@ public extension OptionalTEither where L: Sendable, A: Sendable {
     }
 }
 
+// MARK: - MonadError
+
+public extension OptionalTEither where L: Sendable, A: Sendable {
+    /// The stack failed with `error`.
+    /// throwError :: e -> m a
+    /// - Parameter error: The failure.
+    /// - Returns: The failed stack.
+    static func throwError(_ error: L) -> OptionalTEither<L, A> {
+        OptionalTEither<L, A>(O.pure(.left(error)))
+    }
+
+    /// Recovers from a failure with another stack; values pass through.
+    /// catchError :: m a -> (e -> m a) -> m a
+    /// - Parameter handler: Builds the stack to run from the failure.
+    /// - Returns: The recovered stack.
+    func catchError(_ handler: @escaping @Sendable (L) -> OptionalTEither<L, A>) -> OptionalTEither<L, A> {
+        OptionalTEither<L, A>(rawValue.flatMap { inner in
+            switch inner {
+            case let .left(error):
+                handler(error).rawValue
+
+            case .right:
+                O.pure(inner)
+            }
+        })
+    }
+}
+
+// MARK: - Error side
+
+public extension OptionalTEither where L: Sendable, A: Sendable {
+    /// Transforms the left side of the inner layer, leaving values alone.
+    /// first :: (e -> e') -> t e a -> t e' a
+    /// - Parameter fn: Transforms the left value.
+    /// - Returns: The stack with the transformed left side.
+    func mapLeft<L2>(_ fn: @escaping @Sendable (L) -> L2) -> OptionalTEither<L2, A> {
+        OptionalTEither<L2, A>(rawValue.map { $0.mapLeft(fn) })
+    }
+}
+
 // MARK: - Lifting
 
 public extension Optional where Wrapped: EitherLike {
