@@ -175,19 +175,26 @@ private func printed<A>(_ result: Result<Substring, ParseError<A>>) -> String? {
     }
 
     @Test func expectingRelabelsBothDirections() {
+        // Not `guard case let` over both failures: the Windows 6.3 compiler's SIL verifier crashes on it.
         let labelled = digit.expecting("a digit")
-        guard case let .failure(parseError) = labelled.parse("x").result,
-              case let .failure(printError) = labelled.print("x") else {
-            Issue.record("expected failures")
-            return
-        }
-        #expect(parseError.expected == ["a digit"])
-        #expect(printError.expected == ["a digit"])
+        #expect(expectations(labelled.parse("x").result) == ["a digit"])
+        #expect(expectations(labelled.print("x")) == ["a digit"])
     }
 
     @Test func throwErrorFailsBothDirections() {
         let failing = C<Int>.throwError(ParseError(at: "".startIndex, expected: ["nothing"]))
         #expect(printed(failing.print(1)) == nil)
         #expect((try? failing.parse("1").result.get()) == nil)
+    }
+}
+
+/// What a failure expected; nothing on success.
+private func expectations<A>(_ result: Result<A, ParseError<String.Index>>) -> [String] {
+    switch result {
+    case .success:
+        []
+
+    case let .failure(error):
+        error.expected
     }
 }
