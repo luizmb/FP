@@ -71,6 +71,24 @@ Enum cases come in through prisms: `prism.partial()` (or what `@Prisms` generate
 ``PartialIso`` that builds the case when parsing and fails with a `CaseMismatch` when printing any
 other case, so `oneOf` moves on to the next branch.
 
+### Both halves on their own
+
+`decoder` and `encoder` are a codec's two halves as one-way arrows (``Convert``): the decoder
+fails unless it reads the whole input. `exactly(_:)` is Rendel and Ostermann's `pure`: it reads and
+prints nothing, and refuses to print any value but its own. `pure(_:)` is the monadic one, which
+prints nothing whatever it's given.
+
+```swift
+let decodeEntries = entries.decoder      // Convert<Substring, [Entry], ParseError<String.Index>>
+let encodeEntries = entries.encoder      // Convert<[Entry], Substring, ParseError<String.Index>>
+let noEntries = encodeEntries([])        // .success("")
+```
+
+Role aliases name the common inputs: ``ByteParser``, ``ByteCodec``, ``StringParser``,
+``StringCodec``, and for one-way arrows ``ByteDecoder``, ``ByteEncoder``, ``DataDecoder`` and
+``DataEncoder`` (with ``DataDecoderFactory`` / ``DataEncoderFactory`` for `Codable` formats, whose
+concrete conformances live in the libraries that use them).
+
 ### Recursion
 
 A format that contains itself refers to itself through `lazy`, which defers building the codec
@@ -136,3 +154,17 @@ let leadingZero = entries.parsePrintViolation("a=07")   // .reprinted(input: "a=
 - ``Codec``
 - ``ParseError``
 - ``RoundTripViolation``
+
+### Role aliases
+- ``ByteParser``
+- ``ByteCodec``
+- ``StringParser``
+- ``StringCodec``
+- ``ByteDecoder``
+- ``ByteEncoder``
+- ``DataDecoder``
+- ``DataEncoder``
+- ``DataDecoderFactory``
+- ``DataEncoderFactory``
+- ``HasDataDecoderFactory``
+- ``HasDataEncoderFactory``

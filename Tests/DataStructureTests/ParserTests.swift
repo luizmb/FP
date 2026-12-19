@@ -66,8 +66,8 @@ private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [
     }
 
     @Test func nextAndRest() {
-        #expect(P<Character>.next.run("xy").result == .success("x"))
-        #expect(expected(P<Character>.next.run("").result) == ["any element"])
+        #expect(P<Character>.token.run("xy").result == .success("x"))
+        #expect(expected(P<Character>.token.run("").result) == ["any element"])
         #expect(P<Substring>.rest.run("all of it").result == .success("all of it"))
     }
 
@@ -98,7 +98,7 @@ private func expected(_ result: Result<some Any, ParseError<String.Index>>) -> [
     @Test func bytesBigEndianAndLengthPrefixed() {
         let uint16 = Bytes<ArraySlice<UInt8>>.prefix(2).map { UInt16($0[$0.startIndex]) << 8 | UInt16($0[$0.startIndex + 1]) }
         #expect(uint16.run([0x01, 0x02, 0xFF]).result == .success(0x0102))
-        let lengthPrefixed = Bytes<UInt8>.next.flatMap { Bytes<ArraySlice<UInt8>>.prefix(Int($0)) }
+        let lengthPrefixed = Bytes<UInt8>.token.flatMap { Bytes<ArraySlice<UInt8>>.prefix(Int($0)) }
         let (result, rest) = lengthPrefixed.run([2, 0xCA, 0xFE, 0x00])
         #expect(result.map(Array.init) == .success([0xCA, 0xFE]))
         #expect(rest == [0x00])
