@@ -292,6 +292,7 @@ capability):
 | Bifunctor | `bimap` | the inner layer is a `Result`, `Either` or `Validation` |
 | Zip | `zip`, `zipWith` | the stack is applicative |
 | Traversable | `traverse`, `sequence`, `foldMap` | both layers are traversable |
+| MFunctor | `hoistInner` | always (not on streams) |
 
 ```swift
 let configuredRetries = ReaderTEither<Config, AppError, Int>.asks(\.retries)
@@ -303,6 +304,17 @@ let fallback = recovered.rawValue(config)                      // .right(0)
 let parsed = ArrayTOptional<String>(rawValue: ["1", nil, "3"])
     .traverse { Int($0) }                                      // ArrayTOptional([1, nil, 3])?
 let total = ArrayTOptional<Int>(rawValue: [1, nil, 3]).foldMap { [$0] }   // [1, 3]
+```
+
+`hoistInner` is Haskell's `hoist`: it changes the inner layer with a natural transformation and
+keeps the outer one. Swift can't name the stack the new layer makes, so it returns the nested value
+and the lifting property wraps it again:
+
+```swift
+let maybeToken = ReaderTOptional<Config, String>(rawValue: Reader(\.token))
+let requiredToken: ReaderTEither<Config, AppError, String> = maybeToken
+    .hoistInner { $0.map(Either.right) ?? .left(.missingToken) }
+    .readerT
 ```
 
 `traverse` collects into a concrete applicative, one overload per target: `Optional`, `Array`,
