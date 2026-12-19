@@ -140,13 +140,13 @@ jobs:
       - name: Install jemalloc
         run: brew install jemalloc
 
-      - name: Run benchmarks (Dictionary vs Array vs IdentifiedArray)
+      - name: Run benchmarks
         working-directory: BenchmarkSuite
         run: |
           {
-            echo '## IdentifiedArray benchmarks'
+            echo '## Benchmarks'
             echo
-            echo 'Three-way by-id comparison on a stable runner. Lower time / higher throughput is better.'
+            echo 'IdentifiedArray, optics and parser combinators on a stable runner. Lower time / higher throughput is better.'
             echo
             echo '```'
             swift package --disable-sandbox benchmark --no-progress 2>&1
