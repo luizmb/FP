@@ -37,7 +37,7 @@ Add the package with Swift Package Manager:
 ```swift-sketch
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/luizmb/FP.git", from: "4.0.0")
+    .package(url: "https://github.com/luizmb/FP.git", from: "4.1.0")
 ]
 ```
 
