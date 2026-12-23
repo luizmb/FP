@@ -133,11 +133,11 @@ private let values = G<Int>.int(in: -3 ... 300)
 
     @Test func dataFactoriesBuildDecodersAndEncoders() {
         struct Echo: DataDecoderFactory, DataEncoderFactory {
-            func dataDecoder<Output: Decodable>(for _: Output.Type) -> DataDecoder<Output> {
+            func dataDecoder<Output: Decodable & SendableMetatype>(for _: Output.Type) -> DataDecoder<Output> {
                 Convert { data in .failure(.dataCorrupted(.init(codingPath: [], debugDescription: "\(data.count) bytes"))) }
             }
 
-            func dataEncoder<Input: Encodable>(for _: Input.Type) -> DataEncoder<Input> {
+            func dataEncoder<Input: Encodable & SendableMetatype>(for _: Input.Type) -> DataEncoder<Input> {
                 Convert(const(.success(Data([1]))))
             }
         }

@@ -172,10 +172,11 @@ number.chainl1(minus).parseAll("10-3-2")   // .success(5): (10 - 3) - 2
 
 | Member | What it does |
 |---|---|
-| `write(_:_:)` | Produces a value and appends to the output |
-| `failing(_:)` | Refuses to print |
+| `Printer.init(_:)` | A printer from a function that appends to an `inout` output |
+| `write(_:_:)` | A stack that produces a value and appends to the output |
+| `failing(_:)` | A stack that refuses to print |
 | `ClassicPrinter.init(_:)` | A printer from a ``Convert`` into its log |
-| `product(_:)` / `sum(_:)` / `combine` on `Convert` | Print a pair, an `Either`, or the same value twice (see ``Printer``) |
+| `product(_:)` / `sum(_:)` / `combine` on ``ClassicPrinter`` | Print a pair, an `Either`, or the same value twice (see ``Printer``) |
 
 ### Laws
 
@@ -200,6 +201,7 @@ With `DataStructureOperators` imported, the usual operators spell the same combi
 | `*>` / `<*` | `seqRight` / `seqLeft` | ✓ | ✓ | ✓ |
 | `>>-` / `-<<` | `flatMap` | ✓ | ✓ | ✓ |
 | `>=>` / `<=<` | `kleisli` / `kleisliBack` | ✓ | ✓ | |
+| `<>` | `combine` | | ✓ (`V == Void`) | |
 | `<\|>` | `alt` | ✓ | ✓ | ✓ |
 
 ## See Also

@@ -3,7 +3,7 @@ import CoreFP
 
 /// Printer primitives over an appendable output. They fail with a ``ParseError`` without a position:
 /// a printer fails on a value, not at a place in the output.
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index> {
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index> {
     /// Always fails, printing nothing.
     @inlinable
     static var empty: Printer {
@@ -17,7 +17,7 @@ public extension Printer where Output: RangeReplaceableCollection, Output.Index:
     }
 }
 
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>, U == V {
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index>, U == V {
     /// Prints through a partial isomorphism with its own error type; its failures expect `label`.
     @inlinable
     func map<B: Sendable, IsoError: Error>(_ iso: PartialIso<V, B, IsoError>, expecting label: String) -> Printer<Output, E, B, B> {
@@ -36,7 +36,7 @@ public extension Printer where Output: RangeReplaceableCollection, Output.Index:
     }
 }
 
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>,
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index>,
 U == Void, V == Void {
     /// Prints nothing (the printing side of "end of input").
     @inlinable
@@ -45,16 +45,19 @@ U == Void, V == Void {
     }
 }
 
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>,
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index>,
 Output.Element: Equatable, U == Void, V == Void {
     /// Prints `literal`.
     @inlinable
     static func literal(_ literal: Output) -> Printer {
-        Printer(const(write(()) { $0.append(contentsOf: literal) }))
+        Printer { _, output in
+            output.append(contentsOf: literal)
+            return .success(())
+        }
     }
 }
 
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>,
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index>,
 Output.Element: Sendable, U == Output.Element, V == Output.Element {
     /// Prints any one element.
     @inlinable
@@ -65,39 +68,42 @@ Output.Element: Sendable, U == Output.Element, V == Output.Element {
     /// Prints one element; refuses one that doesn't satisfy `predicate`.
     @inlinable
     static func satisfy(_ label: String, _ predicate: @escaping @Sendable (Output.Element) -> Bool) -> Printer {
-        Printer { element in
-            predicate(element)
-                ? write(element) { $0.append(element) }
-                : failing(ParseError(label: label))
+        Printer { element, output in
+            guard predicate(element) else { return .failure(ParseError(label: label)) }
+            output.append(element)
+            return .success(element)
         }
     }
 }
 
-public extension Printer where Output: RangeReplaceableCollection, Output.Index: Sendable, E == ParseError<Output.Index>,
+public extension Printer where Output.Index: Sendable, E == ParseError<Output.Index>,
 U == Output, V == Output {
     /// Prints the value; refuses one with an element that doesn't satisfy `predicate`.
     @inlinable
     static func prefix(while predicate: @escaping @Sendable (Output.Element) -> Bool) -> Printer {
-        Printer { value in
-            value.allSatisfy(predicate)
-                ? write(value) { $0.append(contentsOf: value) }
-                : failing(ParseError(expected: []))
+        Printer { value, output in
+            guard value.allSatisfy(predicate) else { return .failure(ParseError(expected: [])) }
+            output.append(contentsOf: value)
+            return .success(value)
         }
     }
 
     /// Prints the value; refuses one that isn't exactly `count` elements long.
     @inlinable
     static func prefix(_ count: Int) -> Printer {
-        Printer { value in
-            value.count == count
-                ? write(value) { $0.append(contentsOf: value) }
-                : failing(ParseError(expected: ["\(count) elements"]))
+        Printer { value, output in
+            guard value.count == count else { return .failure(ParseError(expected: ["\(count) elements"])) }
+            output.append(contentsOf: value)
+            return .success(value)
         }
     }
 
     /// Prints the value as is.
     @inlinable
     static var rest: Printer {
-        Printer { value in write(value) { $0.append(contentsOf: value) } }
+        Printer { value, output in
+            output.append(contentsOf: value)
+            return .success(value)
+        }
     }
 }

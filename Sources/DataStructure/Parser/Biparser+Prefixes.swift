@@ -9,10 +9,8 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
     /// - Parameter count: The number of elements.
     @inlinable
     func isolate(_ count: Int) -> Biparser {
-        Biparser(parser: parser.isolate(count), printer: measured { written, value, body in
-            written == count
-                ? Printer<Input, E, U, V>.write(value) { $0.append(contentsOf: body) }
-                : Printer<Input, E, U, V>.failing(ParseError(expected: ["\(count) elements"]))
+        Biparser(parser: parser.isolate(count), printer: measured { written, _ in
+            written == count ? .success(()) : .failure(ParseError(expected: ["\(count) elements"]))
         })
     }
 
@@ -31,29 +29,25 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
         let parse = length.parser.flatMap { count in
             Int(exactly: count).map(parser.isolate) ?? Parser.throwError(ParseError(expected: ["a non-negative length"]))
         }
-        return Biparser(parser: parse, printer: measured { written, value, body in
-            guard let count = L(exactly: written) else {
-                return Printer<Input, E, U, V>.failing(ParseError(expected: ["a length that fits \(L.self)"]))
-            }
-            return length.printer(count).seqRight(Printer<Input, E, U, V>.write(value) { $0.append(contentsOf: body) })
+        return Biparser(parser: parse, printer: measured { written, output in
+            L(exactly: written).map { length.printer.printInto($0, &output).map(ignore) }
+                ?? .failure(ParseError(expected: ["a length that fits \(L.self)"]))
         })
     }
 
-    /// A printer that prints `self` into a fresh output first, then decides what to write from its
-    /// length, its produced value and the printed elements.
+    /// A printer that prints `self` into a new output first, then runs `prefix` with its length (to
+    /// refuse it, or to write something in front), then appends what `self` printed.
     @inlinable
     func measured(
-        _ decide: @escaping @Sendable (Int, V, Input) -> Printer<Input, E, U, V>.Stack<V>
+        _ prefix: @escaping @Sendable (Int, inout Input) -> Result<Void, E>
     ) -> Printer<Input, E, U, V> {
-        Printer { value in
-            let (result, body) = printer.run(value, appendingTo: Input())
-            return switch result {
-            case let .success(produced):
-                decide(body.count, produced, body)
-
-            case let .failure(error):
-                Printer<Input, E, U, V>.failing(error)
-            }
+        Printer { value, output in
+            var body = Input()
+            let result = printer.printInto(value, &body)
+            guard case .success = result else { return result }
+            if case let .failure(error) = prefix(body.count, &output) { return .failure(error) }
+            output.append(contentsOf: body)
+            return result
         }
     }
 }
@@ -67,11 +61,13 @@ public extension Biparser where Input.Index: Sendable, E == ParseError<Input.Ind
         let parse = count.parser.flatMap { number in
             Int(exactly: number).map(parser.count) ?? Parser.throwError(ParseError(expected: ["a non-negative count"]))
         }
-        let print = Printer<Input, E, [V], [V]> { values in
+        let elements = printer.many()
+        let print = Printer<Input, E, [V], [V]> { values, output in
             guard let number = L(exactly: values.count) else {
-                return Printer<Input, E, [V], [V]>.failing(ParseError(expected: ["a count that fits \(L.self)"]))
+                return .failure(ParseError(expected: ["a count that fits \(L.self)"]))
             }
-            return count.printer(number).seqRight(printer.many()(values))
+            if case let .failure(error) = count.printer.printInto(number, &output) { return .failure(error) }
+            return elements.printInto(values, &output)
         }
         return Codec(parser: parse, printer: print)
     }

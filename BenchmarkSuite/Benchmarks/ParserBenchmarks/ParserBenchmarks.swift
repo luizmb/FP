@@ -90,6 +90,16 @@ func printed<A>(_ codec: TextCodec<A>, _ value: A) -> Substring {
     }
 }
 
+typealias Transcript<A: Sendable> = ClassicPrinter<[UInt8], Never, A>
+
+let field = Transcript<[UInt8]> { bytes, output in
+    output.append(contentsOf: bytes)
+    return .success(())
+}
+
+/// Six fields, as in an SRP proof: composing them shouldn't allocate when it runs.
+let sixFields = Transcript<[UInt8]>.combine(mconcat([field, field, field]), mconcat([field, field, field]))
+
 func config() -> Benchmark.Configuration {
     Benchmark.Configuration(
         metrics: [.wallClock, .instructions, .mallocCountTotal, .retainCount, .releaseCount],
@@ -140,6 +150,18 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("print — 100k single-character appends", configuration: config()) { benchmark in
         for _ in benchmark.scaledIterations {
             blackHole(letters.print(manyLetters))
+        }
+    }
+
+    let fieldBytes = [UInt8](repeating: 7, count: 32)
+    Benchmark("print — classic printer, 6 fields (1k runs into one output)", configuration: config()) { benchmark in
+        for _ in benchmark.scaledIterations {
+            var output: [UInt8] = []
+            output.reserveCapacity(6 * 32 * 1_000)
+            for _ in 0 ..< 1_000 {
+                blackHole(sixFields.print(fieldBytes, into: &output))
+            }
+            blackHole(output)
         }
     }
 }
