@@ -186,37 +186,35 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Written to a file and passed with --notes-file: as an argument, the shell would run the
+      # backticks in the notes, and anything a commit message contains, as commands.
       - name: Generate Release Notes
-        id: notes
         run: |
-          TAG="${{ github.ref_name }}"
-          PREV_TAG=$(git describe --tags --abbrev=0 ${TAG}^ 2>/dev/null || echo "")
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
 
           if [ -z "$PREV_TAG" ]; then
-            BODY="Initial release"
+            echo "Initial release" > release-notes.md
           else
-            COMMITS=$(git log ${PREV_TAG}..${TAG} --oneline)
-            BODY="## Changes
-
-          ${COMMITS}
-
-          ## Installation
-
-          \`\`\`swift
-          .package(url: \"https://github.com/luizmb/FP.git\", from: \"${TAG#v}\")
-          \`\`\`"
+            {
+              printf '## Changes\n\n'
+              git log "${PREV_TAG}..${TAG}" --oneline
+              printf '\n## Installation\n\n### Swift Package Manager\n\n'
+              printf '```swift\n.package(url: "https://github.com/%s.git", from: "%s")\n```\n' "$REPOSITORY" "${TAG#v}"
+            } > release-notes.md
           fi
 
-          echo "body<<EOF" >> $GITHUB_OUTPUT
-          echo "$BODY" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          cat release-notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
 
       - name: Create Release
         run: |
-          gh release create "${{ github.ref_name }}" \
-            --title "Release ${{ github.ref_name }}" \
-            --notes "${{ steps.notes.outputs.body }}"
+          gh release create "$TAG" \
+            --title "Release $TAG" \
+            --notes-file release-notes.md
         env:
+          TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
 
   notify-promotion-status:
