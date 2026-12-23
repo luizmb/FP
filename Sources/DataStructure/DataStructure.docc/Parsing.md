@@ -33,7 +33,8 @@ formats, built from these pieces.
 
 The duality shows in the types. A parser is `StatefulTResult` over the input it consumes. A
 printer is a `Reader` of the value it prints, over a `ResultTWriter` whose log is
-`EndoMut<Output>`: each piece is an in-place append, and pieces compose without copying.
+`EndoMut<Output>`: each piece is an in-place append, and pieces compose without copying (the printer
+stores that log already applied, so running it allocates nothing per piece).
 
 ### A format, in small named pieces
 
@@ -90,8 +91,8 @@ let noEntries = encodeEntries([])        // .success("")
 
 Role aliases name the common inputs: ``ByteParser``, ``ByteCodec``, ``StringParser``,
 ``StringCodec``, and for one-way arrows ``ByteDecoder``, ``ByteEncoder``, ``DataDecoder`` and
-``DataEncoder`` (with ``DataDecoderFactory`` / ``DataEncoderFactory`` for `Codable` formats, whose
-concrete conformances live in the libraries that use them).
+``DataEncoder`` (with ``DataDecoderFactory`` / ``DataEncoderFactory`` for `Codable` formats:
+`JSONDecoder` and `JSONEncoder` conform, and other formats conform in the libraries that use them).
 
 ### Recursion
 

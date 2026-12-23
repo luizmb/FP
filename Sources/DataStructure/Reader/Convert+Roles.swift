@@ -20,13 +20,16 @@ public typealias DataDecoder<Output: Decodable> = Convert<Data, Output, Decoding
 /// Encodes an `Encodable` value into `Data`, failing with the standard library's `EncodingError`.
 public typealias DataEncoder<Input: Encodable> = Convert<Input, Data, EncodingError>
 
-/// Makes a ``DataDecoder`` for any `Decodable` type. Concrete formats (JSON, property lists, …)
-/// conform in the libraries that use them.
+/// Makes a ``DataDecoder`` for any `Decodable` type. `JSONDecoder` conforms; other formats (property
+/// lists, …) conform in the libraries that use them.
+///
+/// The type's metatype must be `Sendable` (`SendableMetatype`), because the decoder captures it; its
+/// values needn't be. Only a type whose `Decodable` conformance is isolated to an actor is left out.
 public protocol DataDecoderFactory {
     /// A decoder for `type`.
     /// - Parameter type: The type to decode.
     /// - Returns: The decoder.
-    func dataDecoder<Output: Decodable>(for type: Output.Type) -> DataDecoder<Output>
+    func dataDecoder<Output: Decodable & SendableMetatype>(for type: Output.Type) -> DataDecoder<Output>
 }
 
 /// An environment that carries a ``DataDecoderFactory``.
@@ -35,13 +38,16 @@ public protocol HasDataDecoderFactory {
     var dataDecoderFactory: DataDecoderFactory { get }
 }
 
-/// Makes a ``DataEncoder`` for any `Encodable` type. Concrete formats (JSON, property lists, …)
-/// conform in the libraries that use them.
+/// Makes a ``DataEncoder`` for any `Encodable` type. `JSONEncoder` conforms; other formats (property
+/// lists, …) conform in the libraries that use them.
+///
+/// The type's metatype must be `Sendable` (`SendableMetatype`), because the encoder captures it; its
+/// values needn't be. Only a type whose `Encodable` conformance is isolated to an actor is left out.
 public protocol DataEncoderFactory {
     /// An encoder for `type`.
     /// - Parameter type: The type to encode.
     /// - Returns: The encoder.
-    func dataEncoder<Input: Encodable>(for type: Input.Type) -> DataEncoder<Input>
+    func dataEncoder<Input: Encodable & SendableMetatype>(for type: Input.Type) -> DataEncoder<Input>
 }
 
 /// An environment that carries a ``DataEncoderFactory``.

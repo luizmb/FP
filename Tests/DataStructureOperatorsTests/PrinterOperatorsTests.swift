@@ -59,6 +59,7 @@ private func printed<U, V>(_ printer: P<U, V>, _ value: U) -> String? {
 
     @Test func classicAppend() {
         let classic = P<Int, Void> { value in P<Int, Void>.write(()) { $0 += Substring("\(value)") } }
+        #expect(printed(classic <> classic, 4) == "44")
         #expect(printed(P<Int, Void>(classic.classic <> classic.classic), 4) == "44")
     }
 }

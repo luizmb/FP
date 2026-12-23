@@ -18,6 +18,17 @@ private enum ParseError: Error, Equatable {
         #expect((digits <> length).run("a1b2") == .success([1, 2, 4]))
     }
 
+    @Test func composeLeftToRight() {
+        let sum = Convert<[Int], Int, ParseError> { .success($0.reduce(0, +)) }
+        #expect((digits >>> sum).run("a1b2") == .success(3))
+        #expect((failing >>> sum).run("1") == .failure(.broken))
+    }
+
+    @Test func composeRightToLeft() {
+        let sum = Convert<[Int], Int, ParseError> { .success($0.reduce(0, +)) }
+        #expect((sum <<< digits).run("a1b2") == (digits >>> sum).run("a1b2"))
+    }
+
     @Test func appendFirstFailureWins() {
         #expect((failing <> digits).run("1") == .failure(.broken))
         #expect((digits <> failing).run("1") == .failure(.broken))

@@ -63,6 +63,39 @@ private let length = Convert<String, [Int], ParseError> { .success([$0.count]) }
         #expect(parseInt.contramap(trim).contramap(age).run(form) == parseInt.contramap(compose(age, trim)).run(form))
     }
 
+    // MARK: - Category
+
+    private static let half = Convert<Int, Int, ParseError> {
+        $0.isMultiple(of: 2) ? .success($0 / 2) : .failure(.notANumber("odd \($0)"))
+    }
+
+    private static let describe = Convert<Int, String, ParseError> { .success("<\($0)>") }
+
+    @Test func andThenRunsEndToEnd() {
+        let halved = parseInt.andThen(Self.half).andThen(Self.describe)
+        #expect(halved.run("8") == .success("<4>"))
+    }
+
+    @Test func andThenFirstFailureWins() {
+        #expect(parseInt.andThen(Self.half).run("x") == .failure(.notANumber("x")))
+        #expect(parseInt.andThen(Self.half).run("3") == .failure(.notANumber("odd 3")))
+    }
+
+    @Test(arguments: ["8", "3", "x", ""])
+    func andThenIdentityLaws(_ input: String) {
+        let leftUnit = Convert<String, String, ParseError>(Result.success)
+        let rightUnit = Convert<Int, Int, ParseError>(Result.success)
+        #expect(leftUnit.andThen(parseInt).run(input) == parseInt.run(input))
+        #expect(parseInt.andThen(rightUnit).run(input) == parseInt.run(input))
+    }
+
+    @Test(arguments: ["8", "3", "x", ""])
+    func andThenIsAssociative(_ input: String) {
+        let leftNested = parseInt.andThen(Self.half).andThen(Self.describe)
+        let rightNested = parseInt.andThen(Self.half.andThen(Self.describe))
+        #expect(leftNested.run(input) == rightNested.run(input))
+    }
+
     // MARK: - Failure side
 
     @Test func mapErrorTransformsOnlyTheFailure() {

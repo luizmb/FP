@@ -476,7 +476,7 @@ twoDice.runInPlace(&rng)   // the same value for the same seed, every time
 
 ### Convert: a fallible conversion as a value
 
-`Convert<A, B, E>` is a function `A -> Result<B, E>` you can compose, adapt with `contramap`, and combine. It's the shape of decoders and encoders, and of the printers in part 6.
+`Convert<A, B, E>` is a function `A -> Result<B, E>` you can compose (`andThen`), adapt with `contramap`, and combine. It's the shape of decoders and encoders, and of the printers in part 6.
 
 ```swift
 let parseNumber = Convert<String, Int, AppError> { Int($0).map(Result.success) ?? .failure(.invalidInput) }
@@ -526,8 +526,10 @@ enum PrintError: Error { case negative(Int) }
 
 typealias IntPrinter = Printer<String, PrintError, Int, Int>
 
-let decimal = IntPrinter { value in
-    value >= 0 ? IntPrinter.write(value) { $0 += "\(value)" } : IntPrinter.failing(.negative(value))
+let decimal = IntPrinter { value, output in
+    guard value >= 0 else { return .failure(.negative(value)) }
+    output += "\(value)"
+    return .success(value)
 }
 decimal.run(42, appendingTo: "n=")   // (result: .success(42), output: "n=42")
 ```

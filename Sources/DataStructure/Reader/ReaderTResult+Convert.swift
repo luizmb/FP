@@ -4,8 +4,11 @@ import CoreFP
 /// A fallible conversion from `A` to `B`: a function `A -> Result<B, E>` as a value.
 ///
 /// `Convert` is ``ReaderTResult`` read as an arrow: the environment is the input, and the stack's
-/// value is the output. It has the whole `ReaderTResult` surface (functor, applicative, monad,
-/// Kleisli composition, operators), plus the input-side ``ReaderTResult/contramap(_:)``, the
+/// value is the output. Two conversions compose end to end with ``ReaderTResult/andThen(_:)``
+/// (`>>>`), and `Convert(Result.success)` is the one that changes nothing.
+///
+/// It has the whole `ReaderTResult` surface (functor, applicative, monad, Kleisli composition,
+/// operators), plus the input-side ``ReaderTResult/contramap(_:)``, the
 /// failure-side ``ReaderTResult/mapError(_:)`` and ``ReaderTResult/embed(_:)``, and a
 /// ``Monoid`` instance when the output is one.
 ///
@@ -17,6 +20,19 @@ import CoreFP
 ///
 /// - SeeAlso: ``ReaderTResult``
 public typealias Convert<A, B, E: Error> = ReaderTResult<A, E, B>
+
+// MARK: - Category
+
+public extension ReaderTResult {
+    /// Runs this conversion, then `next` on its output: arrow composition in the Kleisli category of
+    /// `Result`. The first failure wins.
+    /// (>>>) :: Convert a b -> Convert b c -> Convert a c
+    /// - Parameter next: The conversion of this one's output.
+    /// - Returns: A conversion from this one's input to `next`'s output.
+    func andThen<Next>(_ next: ReaderTResult<A, E, Next>) -> ReaderTResult<Env, E, Next> {
+        ReaderTResult<Env, E, Next> { input in run(input).flatMap(next.run) }
+    }
+}
 
 // MARK: - Failure side
 

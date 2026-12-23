@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+- **`Printer`'s `Output` must be a `RangeReplaceableCollection`** (it was any `Sendable` type), as
+  `Biparser`'s input already is. Printers now write straight to the output, and a failed one is undone
+  by cutting the output back to its previous end. A printer's function must only append. (#146)
+- **`DataDecoderFactory` and `DataEncoderFactory` take `SendableMetatype` types**: conformances and
+  generic callers write `Decodable & SendableMetatype` / `Encodable & SendableMetatype`. A conformance
+  can now capture the type in its `@Sendable` closure without a warning. Values needn't be `Sendable`.
+  (#147)
+- **`JSONDecoder` and `JSONEncoder` conform to the factories in FP**: remove `@retroactive`
+  conformances declared elsewhere, which now clash with these. (#147)
 - **One `run` across the naming standard** (#127): `Reader.runReader` is now `run`,
   `Stateful.runStateful(_:)` is now `run(_:)` (returning `(value:, state:)`, as the `Stateful`-outer
   stacks do), and `Writer.runWriter()` is now `run()` (returning `(value:, log:)`). `Stateful`'s
@@ -29,6 +38,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   library's `map` / `mapError`). The generator's `--check` now rejects them. (#127)
 
 ### Added
+- **`Convert` composes end to end** (#147): `andThen(_:)`, and `>>>` / `<<<`, chain a
+  `Convert<A, B, E>` and a `Convert<B, C, E>` into a `Convert<A, C, E>`. `Convert(Result.success)` is
+  the identity.
+- **`JSONDecoder: DataDecoderFactory` and `JSONEncoder: DataEncoderFactory`** (#147), moved from
+  NetworkTools. An error that isn't a `DecodingError` / `EncodingError` is kept as the
+  `underlyingError`.
+- **Printers in place** (#146): `Printer` has an initialiser from a `(U, inout Output) -> Result<V, E>`
+  function, and `ClassicPrinter` its own `product`, `sum`, `combine` / `<>`, `identity` and `mconcat`.
+  Composed printers no longer allocate per field or per join. A printer built from a stack (`write`)
+  or combined through `classic` still allocates its log on every run.
 - **The naming standard on the base types** (#127): `Stateful.state`, and `throwError` /
   `catchError` on `Result`, `Optional` and `Either` (the names their stacks already use). Every
   traversable base type (`Array`, `Optional`, `Result`, `Either`, `NonEmpty`, `Validation`,
@@ -53,8 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   monad and `comap` laws are property-tested. Role aliases over the building-block inputs:
   `ByteParser`, `ByteCodec`, `StringParser`, `StringCodec`, `ByteDecoder`, `ByteEncoder`, and the
   `Codable` ones moved from NetworkTools: `DataDecoder`, `DataEncoder`, `DataDecoderFactory`,
-  `DataEncoderFactory`, `HasDataDecoderFactory`, `HasDataEncoderFactory` (concrete conformances
-  such as `JSONDecoder` stay out of FP).
+  `DataEncoderFactory`, `HasDataDecoderFactory`, `HasDataEncoderFactory`.
 - **Round-trip laws for codecs, examples, docs and benchmarks** (#124 step 7).
   `printParseViolation` and `parsePrintViolation` check a `Codec`'s two round-trip laws on one
   value or input, or on `count` draws from a `Gen` with a caller-seeded generator, and return the
